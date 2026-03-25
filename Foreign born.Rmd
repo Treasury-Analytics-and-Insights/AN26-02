@@ -1,0 +1,2444 @@
+---
+title: "Transnationalism and tax receipts among foreign-born migrants to New Zealand"
+output: html_document
+date: "2025-03-05"
+---
+
+## Analytical Note 26/01
+### Tim Hughes
+
+JEL Classifications: F22
+
+Staff and teams are writing in their individual capacity and the views are not necessarily a "Treasury" view. Please read our disclaimer. This work makes use of Stats NZ's Integrated Data Infrastructure (IDI), please also read the IDI disclaimer.^[Access to the data used in this study was provided by Stats NZ under conditions designed to give effect to the security and confidentiality provisions of the Data and Statistics Act 2022. The results presented in this study are the work of the author, not Stats NZ or individual data suppliers.
+These results are not official statistics. They have been created for research purposes from the Integrated Data Infrastructure (IDI) which is carefully managed by Stats NZ. For more information about the IDI please visit https://www.stats.govt.nz/integrated-data/.
+The results are based in part on tax data supplied by Inland Revenue to Stats NZ under the Tax Administration Act 1994 for statistical purposes. Any discussion of data limitations or weaknesses is in the context of using the IDI for statistical purposes, and is not related to the data’s ability to support Inland Revenue’s core operational requirements.
+]
+
+Acknowledgements: Support from Sarah Crichton, Lynda Sanderson, Louis Warren, Gerald Minnee, and David Hume is gratefully acknowledged.
+
+The code used to produce the statistics used in this report can be accessed at the following GitHub address: https://github.com/Treasury-Analytics-and-Insights/AN26-01
+
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE)
+
+library(data.table)
+library(ggplot2)
+library(readxl)
+library(reactable)
+library(scales)
+library(dplyr)
+library(stringr)
+library(ggnewscale)
+
+
+tsy_palette12 <- c(
+  rgb(122, 143, 34, maxColorValue = 255),
+  rgb(62, 101, 50, maxColorValue = 255),
+  rgb(0, 113, 136, maxColorValue = 255),
+  rgb(0, 79, 103, maxColorValue = 255),
+  rgb(239, 150, 108, maxColorValue = 255),
+  rgb(241, 164, 45, maxColorValue = 255),
+  rgb(188, 214, 81, maxColorValue = 255),
+  rgb(0, 181, 228, maxColorValue = 255),
+  rgb(169, 167, 165, maxColorValue = 255),
+  rgb(62, 64, 58, maxColorValue = 255),
+  rgb(103, 168, 84, maxColorValue = 255),
+  rgb(0, 131, 172, maxColorValue = 255)
+)
+
+tsy_palette11 <- c(
+  rgb(62, 101, 50, maxColorValue = 255),
+  rgb(0, 113, 136, maxColorValue = 255),
+  rgb(0, 79, 103, maxColorValue = 255),
+  rgb(239, 150, 108, maxColorValue = 255),
+  rgb(241, 164, 45, maxColorValue = 255),
+  rgb(188, 214, 81, maxColorValue = 255),
+  rgb(0, 181, 228, maxColorValue = 255),
+  rgb(169, 167, 165, maxColorValue = 255),
+  rgb(62, 64, 58, maxColorValue = 255),
+  rgb(103, 168, 84, maxColorValue = 255),
+  rgb(0, 131, 172, maxColorValue = 255)
+)
+
+tsy_palette10 <- c(
+  rgb(0, 113, 136, maxColorValue = 255),
+  rgb(0, 79, 103, maxColorValue = 255),
+  rgb(239, 150, 108, maxColorValue = 255),
+  rgb(241, 164, 45, maxColorValue = 255),
+  rgb(188, 214, 81, maxColorValue = 255),
+  rgb(0, 181, 228, maxColorValue = 255),
+  rgb(169, 167, 165, maxColorValue = 255),
+  rgb(62, 64, 58, maxColorValue = 255),
+  rgb(103, 168, 84, maxColorValue = 255),
+  rgb(0, 131, 172, maxColorValue = 255)
+)
+
+tsy_palette9 <- c(
+  rgb(0, 79, 103, maxColorValue = 255),
+  rgb(239, 150, 108, maxColorValue = 255),
+  rgb(241, 164, 45, maxColorValue = 255),
+  rgb(188, 214, 81, maxColorValue = 255),
+  rgb(0, 181, 228, maxColorValue = 255),
+  rgb(169, 167, 165, maxColorValue = 255),
+  rgb(62, 64, 58, maxColorValue = 255),
+  rgb(103, 168, 84, maxColorValue = 255),
+  rgb(0, 131, 172, maxColorValue = 255)
+)
+
+tsy_palette8 <- c(
+  rgb(239, 150, 108, maxColorValue = 255),
+  rgb(241, 164, 45, maxColorValue = 255),
+  rgb(188, 214, 81, maxColorValue = 255),
+  rgb(0, 181, 228, maxColorValue = 255),
+  rgb(169, 167, 165, maxColorValue = 255),
+  rgb(62, 64, 58, maxColorValue = 255),
+  rgb(103, 168, 84, maxColorValue = 255),
+  rgb(0, 131, 172, maxColorValue = 255)
+)
+
+tsy_palette7 <- c(
+  rgb(241, 164, 45, maxColorValue = 255),
+  rgb(188, 214, 81, maxColorValue = 255),
+  rgb(0, 181, 228, maxColorValue = 255),
+  rgb(169, 167, 165, maxColorValue = 255),
+  rgb(62, 64, 58, maxColorValue = 255),
+  rgb(103, 168, 84, maxColorValue = 255),
+  rgb(0, 131, 172, maxColorValue = 255)
+)
+
+tsy_palette6 <- c(
+  rgb(188, 214, 81, maxColorValue = 255),
+  rgb(0, 181, 228, maxColorValue = 255),
+  rgb(169, 167, 165, maxColorValue = 255),
+  rgb(62, 64, 58, maxColorValue = 255),
+  rgb(103, 168, 84, maxColorValue = 255),
+  rgb(0, 131, 172, maxColorValue = 255)
+)
+
+tsy_palette6_rev <- c(
+  rgb(0, 131, 172, maxColorValue = 255),
+  rgb(103, 168, 84, maxColorValue = 255),
+  rgb(62, 64, 58, maxColorValue = 255),
+  rgb(169, 167, 165, maxColorValue = 255),
+  rgb(0, 181, 228, maxColorValue = 255),
+  rgb(188, 214, 81, maxColorValue = 255)
+)
+
+tsy_palette6b <- c(
+  rgb(241, 164, 45, maxColorValue = 255),
+  rgb(188, 214, 81, maxColorValue = 255),
+  rgb(0, 181, 228, maxColorValue = 255),
+  rgb(169, 167, 165, maxColorValue = 255),
+  rgb(103, 168, 84, maxColorValue = 255),
+  rgb(0, 131, 172, maxColorValue = 255)
+)
+
+tsy_palette5 <- c(
+  rgb(0, 181, 228, maxColorValue = 255),
+  rgb(169, 167, 165, maxColorValue = 255),
+  rgb(62, 64, 58, maxColorValue = 255),
+  rgb(103, 168, 84, maxColorValue = 255),
+  rgb(0, 131, 172, maxColorValue = 255)
+)
+
+tsy_palette4 <- c(
+  rgb(169, 167, 165, maxColorValue = 255),
+  rgb(62, 64, 58, maxColorValue = 255),
+  rgb(103, 168, 84, maxColorValue = 255),
+  rgb(0, 131, 172, maxColorValue = 255)
+)
+
+
+tsy_palette3 <- c(
+  rgb(62, 64, 58, maxColorValue = 255),
+  rgb(103, 168, 84, maxColorValue = 255),
+  rgb(0, 131, 172, maxColorValue = 255)
+)
+
+tsy_palette2 <- c(
+  rgb(103, 168, 84, maxColorValue = 255),
+  rgb(0, 131, 172, maxColorValue = 255)
+)
+
+visa_map <- function (x) {
+  fcase(x=='Australian','Australian Citizen'
+        ,x=='Diplomatic etc','Diplomatic Visa etc'
+        ,x=='Non-birth Citizen', 'Non-birth NZ Citizen'
+        ,x=='Non-residential work','Non-residential Work Visa'
+        ,x=='Permanent Resident','Permanent Resident Visa'
+        ,x=='Resident','Resident Visa'
+        ,x=='Student','Student Visa'
+        ,x=='Visitor','Visitor Visa'
+        ,x=='Birth Citizen', 'NZ Birth Citizen'
+        ,x=='Unknown (Presumed resident)','Unknown (Presumed resident)'
+        )
+}
+
+visa_factor <-   c('Visitor Visa'
+                , 'Student Visa'
+                , 'Diplomatic Visa etc'
+                , 'Australian Citizen'
+                , 'Non-residential Work Visa'
+                , 'Resident Visa'
+                , 'Permanent Resident Visa'
+                , 'Unknown (Presumed resident)'
+                , 'Non-birth NZ Citizen'
+                , 'NZ Birth Citizen')
+
+visa_colours <- c('Visitor Visa' = rgb(0, 113, 136, maxColorValue = 255)
+              , 'Student Visa' = rgb(0, 79, 103, maxColorValue = 255)
+              , 'Diplomatic Visa etc' = rgb(239, 150, 108, maxColorValue = 255)
+              , 'Australian Citizen' = rgb(241, 164, 45, maxColorValue = 255)
+              , 'Non-residential Work Visa' = rgb(188, 214, 81, maxColorValue = 255)
+              , 'Resident Visa' = rgb(0, 181, 228, maxColorValue = 255)
+              , 'Permanent Resident Visa' = rgb(169, 167, 165, maxColorValue = 255)
+              , 'Unknown (Presumed resident)' = rgb(62, 64, 58, maxColorValue = 255)
+              , 'Non-birth NZ Citizen' = rgb(103, 168, 84, maxColorValue = 255)
+              , 'NZ Birth Citizen' = rgb(0, 131, 172, maxColorValue = 255)
+               )
+
+visa_colours2 <- c('A.Australian' = rgb(241, 164, 45, maxColorValue = 255)
+              , 'R.Returning resident' = rgb(0, 181, 228, maxColorValue = 255)
+              , 'R.Skilled/investor/entrepreneu' = rgb(0, 181, 228, maxColorValue = 255)
+              , 'R.Family' = rgb(0, 181, 228, maxColorValue = 255)
+              , 'R.Humanitarian and Pacific' = rgb(0, 181, 228, maxColorValue = 255)
+              , 'PR.Returning resident' = rgb(169, 167, 165, maxColorValue = 255)
+              , 'PR.Skilled/investor/entreprene' = rgb(169, 167, 165, maxColorValue = 255)
+              , 'PR.Family' = rgb(169, 167, 165, maxColorValue = 255)
+              , 'PR.Humanitarian and Pacif' = rgb(169, 167, 165, maxColorValue = 255)
+              , 'Unknown (Presumed resident)' = rgb(62, 64, 58, maxColorValue = 255)
+              , 'C.Non_birth_citizen' = rgb(103, 168, 84, maxColorValue = 255)
+              , 'C.Birth_citizen' = rgb(0, 131, 172, maxColorValue = 255)
+               )
+
+visa_sub_map <- function(x) {fcase(substr(x,1,1)=='A','Australian Citizen'
+                                   ,substr(x,1,3)=='C.B','NZ Birth Citizen'
+                                   , substr(x,1,3)=='C.N','Non-birth NZ Citizen'
+                                   , substr(x,1,4)=='PR.S','Skilled/Investor/Entr. Visa'
+                                   , substr(x,1,3)=='R.S','Skilled/Investor/Entr. Visa'
+                                   , substr(x,1,4)=='PR.F','Family Visa'
+                                   , substr(x,1,3)=='R.F','Family Visa'
+                                   , substr(x,1,4)=='PR.H','Humanitarian Visa'
+                                   , substr(x,1,3)=='R.F','Humanitarian Visa'
+                                   , substr(x,1,4)=='PR.O','Other Resident Visa'
+                                   , substr(x,1,3)=='R.O','Other Resident Visa'
+                                   , substr(x,1,4)=='PR.R','Other Resident Visa'
+                                   , substr(x,1,3)=='R.R','Other Resident Visa'
+                                   , substr(x,1,1)=='W','Non-Residential Work Visa'
+                                   , substr(x,1,1)=='S','Student Visa'
+                                   , default='Unknown/Other Visa')
+}
+
+                     
+
+visa_sub_colours <- c('Visitor Visa' = rgb(0, 113, 136, maxColorValue = 255)
+              , 'Student Visa' = rgb(0, 79, 103, maxColorValue = 255)
+              , 'Other Resident Visa' = rgb(239, 150, 108, maxColorValue = 255)
+              , 'Australian Citizen' = rgb(241, 164, 45, maxColorValue = 255)
+              , 'Non-Residential Work Visa' = rgb(188, 214, 81, maxColorValue = 255)
+              , 'Skilled/Investor/Entr. Visa' = rgb(0, 181, 228, maxColorValue = 255)
+              , 'Family Visa' = rgb(169, 167, 165, maxColorValue = 255)
+              , 'Unknown/Other Visa' = rgb(62, 64, 58, maxColorValue = 255)
+              , 'Non-birth NZ Citizen' = rgb(103, 168, 84, maxColorValue = 255)
+              , 'Humanitarian Visa' = rgb(0, 131, 172, maxColorValue = 255)
+)
+
+transcat_map <- function(x) {fcase(x=='Resident Australian','Resident in NZ (AU citizen)'
+                                    , x=='Resident Resident','Resident in NZ (Resident Visa)'
+                                    , x=='Resident Permanent Resident','Resident in NZ (Permanent Resident Visa)'
+                                    , x=='Resident Temporary Worker','Resident in NZ (Temporary Work Visa)'
+                                    , x=='Resident Non-birth Citizen','Resident in NZ (Non-birth NZ citizen)'
+                                    , x=='Resident Student etc','Resident in NZ (Student Visa)'
+                                    , x=='Deceased','Deceased'
+                                    , x=='Presumed Deceased','Deceased'
+                                    , default='Not resident in NZ'
+                                      )
+                            }
+
+transcat_map2 <- function(x) {fcase(x == 'Resident Student etc', 'Student Visa'
+                      , x == 'Resident Unknown', 'Unknown (Presumed resident)'
+                      , x == 'Resident Non-birth Citizen', 'Non-birth NZ Citizen'
+                      , x == 'Resident Temporary Worker', 'Non-residential Work Visa'
+                      , x == 'Resident Resident' , 'Resident/Permanent Resident Visa'
+                      , x == 'Resident Permanent Resident', 'Resident/Permanent Resident Visa'
+                      , x == 'Resident Australian', 'Australian Citizen')
+                              }
+
+transcat_factor <- c('Deceased'
+                             , 'Not resident in NZ'
+                             , 'Resident in NZ (Non-birth NZ citizen)'
+                             , 'Resident in NZ (AU citizen)'
+                             , 'Resident in NZ (Permanent Resident Visa)'
+                             , 'Resident in NZ (Resident Visa)'
+                             , 'Resident in NZ (Temporary Work Visa)'
+                             , 'Resident in NZ (Student Visa)'
+                    )
+
+transcat_colours <-          c('Deceased' = rgb(62, 64, 58, maxColorValue = 255)
+                             , 'Not resident in NZ' = rgb(0, 113, 136, maxColorValue = 255)
+                             , 'Resident in NZ (Non-birth NZ citizen)' = rgb(103, 168, 84, maxColorValue = 255)
+                             , 'Resident in NZ (AU citizen)' = rgb(241, 164, 45, maxColorValue = 255)
+                             , 'Resident in NZ (Permanent Resident Visa)' = rgb(169, 167, 165, maxColorValue = 255)
+                             , 'Resident in NZ (Resident Visa)' = rgb(0, 181, 228, maxColorValue = 255)
+                             , 'Resident in NZ (Temporary Work Visa)' = rgb(188, 214, 81, maxColorValue = 255)
+                             , 'Resident in NZ (Student Visa)' = rgb(0, 79, 103, maxColorValue = 255)
+                            )
+
+agefactor <- c('80+'
+                ,'60-79'
+                ,'40-59'
+                ,'20-39'
+                , '0-19')
+
+read1 <- read_excel("C:/Users/HughesT/R/Foreign born/Data for release (confidentialised).xlsx"
+                    , sheet = "Data"
+                    ,col_types="text")
+
+setDT(read1)
+
+```
+
+## Executive Summary
+
+Many people spend parts of their lives in New Zealand, parts elsewhere, building connections across national boundaries. This paper is the third in a set of three that start exploring the fiscal implications of this transnationalism. 
+
+The first paper in this set developed a dataset and defined a series of concepts to support the substantive papers. The second focused on people with citizenship via birth in New Zealand. It found high levels of emigration, and also high levels of return migration (of the OE type), especially among younger and more highly educated New Zealanders.
+
+This paper focuses on foreign-born people who have ever migrated to New Zealand under the official Stats NZ definition. An arrival is defined as a migration event if someone was not living in New Zealand prior to the arrival, but spends twelve or more of the next sixteen months in New Zealand. 
+
+Over half of foreign-born people to migrate to New Zealand leave again within fifteen years. Return or onward migration is most common among students and temporary workers, but it is also common among people who first migrated under a residence-class visa. For example, among people who first migrated to New Zealand in 2010 and arrived on a residence class visa, 9,200 (68%) were still resident in 2024 (3,800 were overseas, and 400 were deceased).
+
+To fully understand the fiscal implications of these transnational movements would require complex modelling of labour market outcomes, tax payments and expenditure incurred over time. The Australian Treasury has completed such an exercise, to conclude that the net fiscal impact of a new arrival in Australia is positive (Varela, et al, 2021).
+
+This paper provides a tentative step in that direction by exploring tax payments, leaving expenditure and labour market outcomes to be considered in future. The focus is on tax paid on personal market income (primarily PAYE taxes). 
+
+The central finding of this paper is the simplest. In aggregate, the foreign-born are becoming increasingly important for the country’s tax base. Foreign-born people made up 24% of the population in 2000, also paying 24% of individual tax on market income. Since then, the foreign-born’s share of the population has grown, and their share of tax paid has grown even faster. In the tax year ending March 2024, the foreign-born made up 32% of the population, and paid 38% of the tax.
+
+That foreign-born migrants’ share of tax is higher than their population share partly reflects their age structure. Compared to the NZ-born, foreign-born people are less likely to be young and old, and more likely to be middle-aged, the stage of life when tax payments tend to be highest (Wright and Nguyen, 2024). 
+
+However, age composition alone does not explain all the difference, and there is also substantial variation in the amount of tax paid by different migrants. Most of this paper provides simple descriptive analysis of tax distributions according to various characteristics of the foreign-born. 
+
+These are simple descriptive statistics that provide no account of any broader economic effects associated with migration (or changes on the margin to migration policy settings). Yet they illustrate that migration settings are an important factor influencing Government’s overall revenue. There are many useful directions this work could be taken by future researchers, as discussed at the end of this note. 
+
+
+## Data, motivation and method
+
+This is one in a set of three papers exploring the fiscal implications of transnationalism. 
+Transnationalism has important economic implications for New Zealand that have been studied over time by, for example, Steven Stillman and David Maré (2009). The motivation for this work is to complement the economic analysis with a greater focus on the fiscal implications of movements in and out of New Zealand.
+
+The purpose of these papers is to support the Treasury’s 2025 Long-Term Fiscal Statement. High levels of net migration since the Treasury’s first statement in 2006 have materially affected the aggregate fiscal position. Understanding the drivers of inward and outward migration will be important for projecting fiscal sustainability into the future. Patterns of inward and outward migration also have important distributional consequences over the lifecourse. Uncovering these patterns can help understand the burden of fiscal benefits and responsibilities across time and inform consideration of reform options.
+
+This paper uses an IDI dataset developed for the purpose in analytical note AN25/09 (Hughes, 2025). Two key concepts were developed and defined in that paper, and summarised briefly here: legal basis for presence, and de facto residence. 
+
+### Legal basis for presence
+
+The first concept is that of the legal basis for presence in New Zealand. Using a mix of border crossing data and information about activity in New Zealand (such as hospital visits and tax payments), I derived a person-level estimate of everyone to be present in New Zealand between 1999 and 2024. For each year, I then derive the legal basis for their presence. Since it is common for people to switch from one visa type to another during a year, I use a trumping hierarchy to determine the legal basis for presence that represents the strongest attachment to New Zealand. 
+
+At the top of the hierarchy is the category of NZ Birth Citizen. All people born in NZ prior to 2006 were granted citizenship automatically, and after 2006 there is a flag in the DIA births table to indicate whether citizenship was granted or not. These NZ-born were the focus of analysis in Analytical Note 25/10 (Hughes and Crichton, 2025).
+
+This note focuses on everyone else. Since the NZ birth register goes back to 1840, we know that anyone not on the register and present in New Zealand is foreign-born. However, there are some data limitations in what else we can know about them.
+
+One important limitation is that the DIA citizenship data is not yet available in the IDI. So the category of ‘Non-birth NZ citizen’ is derived from the border crossing data – if someone crosses the New Zealand border with an NZ passport (but were not born in NZ), they are treated as a non-birth citizen. This method of determining NZ citizenship leads to an undercount, especially in the earlier years, as it is only if and when someone crosses the border (and uses their NZ passport) that they are identified as a citizen. When they are, this trumps all other legal bases for presence.
+
+Another limitation is that the visa information only goes back to 1997, so the visa type of people to migrate to New Zealand before then is unknown – but presumably must be some kind of residence-class visa for them to still be present in NZ years later. The Unknown (presumed resident) category captures this group, and is at the bottom of the hierarchy. This also captures a small number of people whose legal basis is unknown for other reasons, such as incomplete or failed data matches in the IDI.
+
+
+##### Figure 1
+
+```{r Fig1, echo=FALSE}
+
+read2 <- read_excel("C:/Users/HughesT/R/Method/Data for release (confidentialised).xlsx"
+                    , sheet = "Data"
+                    ,col_types="text")
+
+setDT(read2)
+
+plot1 <- read2[table_nbr==1&measure!='S'
+               ,.(total=sum(as.numeric(measure))/1000000)
+                ,by=.(yr=var1_value
+                      ,visa_category=visa_map(var4_value)
+                      )
+                  ]
+
+plot1$visa_category <- factor(plot1$visa_category
+                              , levels = visa_factor)
+
+ggplot(plot1, aes(fill=visa_category, x=as.numeric(yr), y=total)) +
+    geom_bar(position= "stack", stat="identity")+
+  labs(title = "Figure 1: The foreign-born make up a growing proportion of those
+present in New Zealand each year"
+       , x="Year", y="N", subtitle = "People spending at least 1 day in NZ (millions)")+
+  theme_minimal()+
+  scale_fill_manual(name = "Legal basis for presence", values=visa_colours)
+
+```
+
+In between the unknown category and the non-birth citizen category are a series of visa categories that are mapped to the specific visa types that have been used over time. There are hundreds of specific visa types that have been introduced and retired over time, including some very specific ones. To simplify the analysis, these are grouped together into a custom typology that reflects the broad classes of legal rights. The detailed mapping is available on the github page associated with this paper.
+
+* Resident and permanent resident visas: These two visa types are similar, with both allowing indefinite rights to reside in NZ, along with rights such as to vote, receive welfare benefits, health and education, and so on. The main difference is that permanent resident visa holders can leave and return to NZ as often as they like, whereas resident visas often have specific travel conditions attached. The permanent resident category was introduced with the Immigration Act 2010 so only applies from that point onwards, at which point it trumps all other visa types. 
+
+* Australian citizens: People entering the country on an Australian passport are classified as such. Australian citizens have unlimited rights to reside in NZ, but a large majority of people arriving on an Australian visa are temporary visitors. The distinction between Australian visitors and Australian residents is dealt with by the ‘de facto residence’ definition discussed below.
+
+* Non-residential work visas: Many types of visas allow people to work in New Zealand temporarily, but not to reside here indefinitely. These visas include, for example, working holiday, entertainer and seasonal work visas.
+
+* Student visas: several types of visa are available for students, including fee-paying international students at school and tertiary level, and for dependent children of adults holding appropriate visa types 
+
+* Diplomatic visas etc: A relatively small number of people are granted visas for diplomatic, military, and other inter-governmental purposes.
+
+* Visitor visas: The most common category of visa is the short-term visitor visa. Most visitors are not relevant for the analysis in this paper, as they pay no income tax, but they are still important from a fiscal perspective via their payment of GST, for example. 
+
+Within each general category, there is also a second tier of subclassification to distinguish between, for example, residents who obtained a visa via the skilled worker pathway from those who gained a family or humanitarian visa. In parts of this paper, I also further distinguish between primary and secondary applicants in some cases. This is relevant for some visa types, such as skilled worker visas, where the primary applicant can also include his or her partner and dependent children in the application. 
+
+### De facto residence
+
+The second key concept is that of de facto residence. For each calendar year, I define someone as a de facto resident in that year if they spend at least nine months in New Zealand (this does not have to be continuous). This estimate is derived independent of the legal basis for presence, so someone can be a de facto resident even if their visa type would suggest this is unlawful. Although this paper focuses on taxes paid, we use the nine month definition for consistency rather than use the six month threshold used to define tax residence. As discussed in AN25/09, the nine month threshold aims to bring the estimate of the total population more in line with the official estimated resident population, and avoids introducing an arbitrary dividing line between residence and non-residence for the many students, temporary workers and others who spend 5-7 months in New Zealand. 
+
+### Structure of this paper
+
+This paper presents the results of exploratory data analysis, in three sections. The first explores the transnational dynamics of migrants – how many stay, how many leave, and how many transition between different visa types.
+
+The second section then adds a high-level fiscal perspective to the transnational patterns, exploring how much tax is paid in aggregate by the foreign-born relative to the NZ-born.
+
+The third section focuses more closely on foreign-born people with skilled, investor, or entrepreneur visas, as among the foreign-born this group pays the most tax both in total and on average. This section explores key sources of variation in tax paid within this group.
+
+The paper concludes by outlining potential extensions to the work that could be pursued in future. 
+
+
+## 1. Transnationalism among the foreign born
+
+### Characteristics of foreign-born migrants
+
+In this set of analytical notes, I use the term transnationalism to mean living between or across national boundaries. As shown in figure 1, many people spend at least some time in NZ each year as visitors, temporary workers, students and so on. People who are present in NZ but not resident contribute about 5% of the personal tax revenue gathered by Government each year. A future paper could explore the contribution of these temporary visitors in more detail, but this paper focuses on the 95% of tax paid by residents.
+
+I use the official migration statistics to summarise flows into and out of NZ residence. According to the Stats NZ definition, an arrival into the country is treated as long term immigration if the person was not previously resident, and spends 12 or more months in NZ out the following 16. 
+
+Some immigration each year is of New Zealanders who are returning, having previously emigrated. In this paper, I focus on immigration of the foreign-born (including foreign-born holders of NZ passports, such as those granted citizenship via descent).
+
+In the period 2000-2024, about 2.1 million foreign-born people have migrated to New Zealand at least once. Figure 2 shows that it is not uncommon for migrants to leave, and then migrate to New Zealand for a second or subsequent time. The migration data in the IDI only goes back to 2000, so it is ambiguous whether the first migration observed in the data is the first ever, or simply the first since 2000. But what the data does show is that among the over 200,000 foreign-born people to migrate to New Zealand in 2023, nearly 13,000 were migrating to New Zealand for the second time in the period 2000-2023, and over 1,000 were migrating for a third or subsequent time. 
+
+Figure 3 shows the number of people who are first-time migrants each year according to this definition, by the legal basis for their initial migration. The proportion of first-time migrants on non-residential work visas has climbed over time, with a particular jump in 2023. The number of first-time migrants going straight to residence visas has generally fallen, but jumped as well in 2023. Figure 3 also shows that a fairly stable number of people initially arrive on a visitor visa then transition to a different visa allowing them to stay, which means the entry as a visitor becomes the de facto point of migration. 
+
+Figures 4-7 provide basic demographic information about first-time migrants. Figure 4 shows that the gender composition is largely balanced overall, but a slight majority of first-time migrants are male in most years. First-time migrants on non-residential work visas skew the most male (62% were male in 2023), and so the recent increase in the number of people granted these visas relative to other types has also resulted in a small increase in the overall male skew in migration (54% of first-time migrants in 2023 were male, up from 50% in 2015). 
+
+The age distribution is quite different to that of the general population, with over half of first-time migrants being in their twenties and thirties. The proportion of migrants aged under 20 and over 50 has declined over time. Figure 5 shows that this largely reflects the increase in people being granted non-residential work visas, as over three-quarters of people granted this kind of visa are in their twenties and thirties. Other notable patterns in figure 5 are these:
+
+* Over half of foreign-born NZ citizens migrating each year are aged under 20, up from 25% in 2000. These people are presumably children of NZ-born citizens, with citizenship via descent.
+
+* The age structure of Australian citizens migrating to New Zealand is relatively balanced across young and old age groups compared to other types of migrant. In 2023, a quarter of Australian citizens migrating to New Zealand for the first time were aged over 50.
+
+* The balance between younger and older students has changed over time, with students aged under 20 being in the majority in 2000 and again in 2023, but outnumbered by older students in 2015. The effect of the COVID-19 pandemic and associated border closures is also quite evident for students, with a large majority of student visa holders being aged under 20 in 2021.
+
+Figures 6 and 7 provide more information about secondary applicants. About 80% of first-time migrants are eligible to migrate in their own right, either as an NZ or Australian citizen, or as the primary applicant for the visa they enter the country on. The remainder are family members of the primary applicant. Relationship information is not recorded in the IDI, but ages are, so I treat secondary applicants as presumed children of the primary applicant if they are 20 or more years younger, and as presumed spouses otherwise. Figure 6 shows that secondary applicants are more commonly aged under 20 or over 50, but are still a minority of migrants across all age groups. Figure 7 shows that about 70% of presumed spouses are female. 
+
+#### Figures 2-7 {.tabset}
+
+##### Figure 2
+
+```{r Fig2, echo=FALSE}
+
+plot1 <- read1[table_nbr==140
+               &measure1!='S'
+               &var1_value<=2023
+               &var3_value==0
+               ,.(total=sum(as.numeric(measure1))/1000)
+               , by=.(year=as.numeric(var1_value)
+                      ,migration_number=fcase(var2_value==1,'1'
+                                              ,var2_value==2,'2'
+                                              ,default='3+'
+                                              )
+               )
+]
+
+plot1$migration_number <- factor(plot1$migration_number, levels=c('3+','2','1'))
+
+ggplot(plot1, aes(fill=migration_number, x=year, y=total)) +
+  geom_bar(position= "stack", stat="identity")+
+  labs(title = "Figure 2: Foreign-born people sometimes migrate to NZ more than once"
+       , subtitle = "Thousands of foreign-born people migrating to NZ"
+       , x="Year", y = "000s")+
+  theme_minimal()+
+  theme(axis.text.x = element_text(angle=-90, hjust=1, vjust=0.5))+
+  scale_fill_manual(name = "Migration Number", values=tsy_palette3)
+
+```
+
+
+##### Figure 3
+
+```{r Fig3, echo=FALSE}
+
+plot1 <- read1[table_nbr==14
+               &measure1!='S'
+               &var3_value!='Diasporic Birth Citizen'
+               &var4_value!='Unknown (Presumed resident)'
+               &var1_value<=2023
+               &var1_value==var2_value
+               &var4_value!='NA'
+               ,.(total=sum(as.numeric(measure1))/1000)
+               , by=.(arrival_year=as.numeric(var2_value)
+                      ,visa=visa_map(var4_value)
+               )
+]
+
+ggplot(plot1, aes(fill=visa, x=arrival_year, y=total)) +
+  geom_bar(position= "stack", stat="identity")+
+  labs(title = "Figure 3: First arrivals are increasingly on temporary work visas"
+       , subtitle = "Thousands of first-time foreign-born migrants to NZ"
+       , x="Year of first migration", y = "000s")+
+  theme_minimal()+
+  theme(axis.text.x = element_text(angle=-90, hjust=1, vjust=0.5))+
+  scale_fill_manual(name = "Legal basis for first migration", values=visa_colours)
+
+```
+
+##### Figure 4
+
+```{r Fig4, echo=FALSE}
+plot1 <- read1[table_nbr==141
+               &measure1!='S'
+               &var2_value != 'NA'
+               &! substr(var2_value,1,1) %in% c('U', 'D')
+               &var1_value<=2023
+               ,.(total=sum(as.numeric(measure1))/1000)
+               , by=.(year=as.numeric(var1_value)
+                      , visa = visa_map(var2_value)
+                      ,gender=fcase(var3_value=='1','Male'
+                                    ,var3_value=='0','Female'
+                      )
+               )
+]
+
+tot <- plot1 |> 
+  group_by(year,gender) |> 
+  summarise(total=sum(total), .groups = "drop") |> 
+  mutate(visa="All Combined")
+
+plot2 <- bind_rows(plot1,tot)
+
+ggplot(plot2, aes(fill=gender, x=year, y=total)) +
+  geom_bar(position= "fill", stat="identity")+
+  labs(title = "Figure 4: Migration is largely gender balanced, but skews
+slightly male in some years"
+       , subtitle = "Proportion of foreign-born people migrating to NZ for first time"
+       , x="Year", y = "")+
+  theme_minimal()+
+  theme(axis.text.x = element_text(angle=-90, hjust=1, vjust=0.5))+
+  scale_y_continuous(labels=scales::percent)+
+  facet_wrap(vars(visa)
+             , labeller=labeller(visa = function(x) str_wrap(paste("Initial Legal Basis:" , x),width=20)), ncol=4)+
+  scale_fill_manual(name = "Sex", values=tsy_palette2)
+```
+
+##### Figure 4b
+
+```{r Fig4b, echo=FALSE}
+plot1 <- read1[table_nbr==140
+               &measure1!='S'
+               &var1_value<=2023
+               ,.(total=sum(as.numeric(measure1))/1000)
+               , by=.(year=as.numeric(var1_value)
+                      ,spine=var4_value
+                      )
+              ]
+
+ggplot(plot1, aes(fill=spine, x=year, y=total)) +
+  geom_bar(position= "stack", stat="identity")+
+  labs(title = "Figure 4b: Many migrants are not on the spine"
+       , subtitle = "Thousands of foreign-born people migrating to NZ"
+       , x="Year", y = "000s")+
+  theme_minimal()+
+  theme(axis.text.x = element_text(angle=-90, hjust=1, vjust=0.5))+
+  scale_fill_manual(name = "SNZ Spine Ind", values=tsy_palette2)
+```
+
+##### Figure 5
+
+```{r Fig5, echo=FALSE}
+
+plot1 <- read1[table_nbr==141
+               &measure1!='S'
+               &var2_value != 'NA'
+               &! substr(var2_value,1,1) %in% c('U', 'D')
+               &var1_value<=2023
+               &var4_value>=0
+               ,.(total=sum(as.numeric(measure1))/1000)
+               , by=.(year=as.numeric(var1_value)
+                      , visa = visa_map(var2_value)
+                      ,age=fcase(var4_value=='0','0-9'
+                                 ,var4_value=='10','10-19'
+                                 ,var4_value=='20','20-29'
+                                 ,var4_value=='30','30-39'
+                                 ,var4_value=='40','40-49'
+                                 ,default='50+'
+                      )
+               )
+               
+]
+
+tot <- plot1 |> 
+  group_by(year,age) |> 
+  summarise(total=sum(total), .groups = "drop") |> 
+  mutate(visa="All Combined")
+
+plot2 <- bind_rows(plot1,tot)
+
+plot2$age <- factor(plot2$age, levels = c('50+'
+                                          , '40-49'
+                                          , '30-39'
+                                          , '20-29'
+                                          , '10-19'
+                                          , '0-9'))
+
+ggplot(plot2, aes(fill=age, x=year, y=total)) +
+  geom_bar(position= "fill", stat="identity")+
+  labs(title = "Figure 5: The proportion of migrants aged 30+ has grown in recent years"
+       , subtitle = "Proportion of foreign-born people migrating to NZ for first time"
+       , x="Year", y = "")+
+  theme_minimal()+
+  theme(axis.text.x = element_text(angle=-90, hjust=1, vjust=0.5))+
+  facet_wrap(vars(visa)
+             , labeller=labeller(visa = function(x) str_wrap(paste("Initial Legal Basis:" , x),width=20)), ncol=4)+
+  scale_y_continuous(labels=scales::percent)+  
+  scale_fill_manual(name = "Age group", values=tsy_palette6)
+```
+
+##### Figure 6
+
+```{r Fig6, echo=FALSE}
+
+plot1 <- read1[table_nbr==144
+               &measure1!='S'
+               &var2_value != 'NA'
+               &var2_value != 'Presumed Parent'
+               &!(var4_value<20 & var2_value=='Presumed Spouse')
+               &var1_value<=2023
+               &var4_value>=0
+               ,.(total=sum(as.numeric(measure1))/1000)
+               , by=.(year=as.numeric(var1_value)
+                      , reln = var2_value
+                      ,age=fcase(var4_value=='0','0-9'
+                                 ,var4_value=='10','10-19'
+                                 ,var4_value=='20','20-29'
+                                 ,var4_value=='30','30-39'
+                                 ,var4_value=='40','40-49'
+                                 ,default='50+'
+                      )
+               )
+               
+]
+
+tot <- plot1 |> 
+  group_by(year,reln) |> 
+  summarise(total=sum(total), .groups = "drop") |> 
+  mutate(age="All Combined")
+
+plot2 <- bind_rows(plot1,tot)
+
+plot2$age <- factor(plot2$age, levels = c('All Combined'
+                                          , '0-9'
+                                          , '10-19'
+                                          , '20-29'
+                                          , '30-39'
+                                          , '40-49'
+                                          , '50+'
+                                          ))
+
+ggplot(plot2, aes(fill=reln, x=year, y=total)) +
+  geom_bar(position= "fill", stat="identity")+
+  labs(title = "Figure 6: Secondary applicants are more commonly young and old"
+       , subtitle = "Proportion of foreign-born people migrating to NZ for first time"
+       , x="Year", y = "")+
+  theme_minimal()+
+  theme(axis.text.x = element_text(angle=-90, hjust=1, vjust=0.5))+
+  facet_wrap(vars(age)
+             , labeller=labeller(age = function(x) str_wrap(paste("Age:" , x),width=16)), ncol=4)+
+  scale_y_continuous(labels=scales::percent)+  
+  scale_fill_manual(name = "Relationship to Primary Applicant", values=tsy_palette3)
+```
+
+##### Figure 7
+
+```{r Fig7, echo=FALSE}
+
+plot1 <- read1[table_nbr==144
+               &measure1!='S'
+               &var2_value != 'NA'
+               &var2_value != 'Presumed Parent'
+               &var1_value<=2023
+               &var4_value>=0
+               ,.(total=sum(as.numeric(measure1))/1000)
+               , by=.(year=as.numeric(var1_value)
+                      , reln = var2_value
+                      ,gender=fcase(var3_value==1, 'Male', default='Female'
+                      )
+               )
+               
+]
+
+ggplot(plot1, aes(fill=gender, x=year, y=total)) +
+  geom_bar(position= "fill", stat="identity")+
+  labs(title = "Figure 7: Presumed spouses are mostly female"
+       , subtitle = "Proportion of foreign-born people migrating to NZ for first time"
+       , x="Year", y = "")+
+  theme_minimal()+
+  theme(axis.text.x = element_text(angle=-90, hjust=1, vjust=0.5))+
+  facet_wrap(vars(reln)
+             , labeller=labeller(reln = function(x) str_wrap(paste("Relationship to Primary Applicant:" , x),width=20)), ncol=4)+
+  scale_y_continuous(labels=scales::percent)+  
+  scale_fill_manual(name = "Sex", values=tsy_palette2)
+```
+
+
+### Return and onward migration
+
+Foreign-born migrants typically leave again, as shown in figures 8-13. Of the 2.1m foreign-born people to migrate to New Zealand at least once between 2000-2024, only 1.2m are still resident. And of people to migrate in 2000, less than half are still resident. Figure 6 shows that some of the oldest and earliest migrants are now deceased, but this explains very little of the attrition. In other words, return or onward migration is very common. Figure 8 shows that retention is slightly higher among female migrants. This likely reflects that female migrants are more likely to arrive on a residence visa rather than a non-residential work visa, as shown in the previous section. 
+
+Figure 10 shows that retention rates vary by the initial basis for residence, but perhaps by less than one might expect. The long-term retention rates for people entering on non-residential work visas are only slightly below that of people entering on a resident visa, for example. As shown in Figure 11, this is because a large number of people initially migrating on 'temporary' visas such as visitor, student, and non-residential work visas, subsequently transition to different types of visas. Many people granted resident or permanent resident visas also leave. In other words, a lot of 'temporary' migration is permanent, and a lot of 'permanent' migration is temporary. Figure 11 shows that while many foreign-born migrants transition into permanent resident status, it is uncommon to transition to non-birth NZ citizenship. However, this is likely an underestimate, due to limitations with the IDI data.^[The citizenship register is not available in the IDI, so non-birth NZ citizenship is only inferred after someone has crossed the border with an NZ passport. Foreign-born NZ citizens who have not crossed the border, or who used a different passport to do so, will thus be coded as permanent residents rather than citizens.]
+
+Figure 10 also shows that foreign-born NZ and Australian citizens, with the strongest residence rights, also have low retention rates. Retention rates are particularly low for Australian citizens. Only 20% of Australians to migrate to New Zealand in 2000 are still resident.
+
+Figure 13 shows that retention rates do not differ substantially between primary and secondary applicants. Figure 12 shows that retention rates do differ substantially, however, between more detailed visa categories, especially various student and temporary work visas. Among students, those on a dependent student visa are most likely to stay, with 10-year retention rates at about 70%, compared to 30% for fee-paying students.
+
+Among holders of temporary work visas, retention rates are highest for those coming via the family substream. In contrast, ten-year retention rates are less than 40% for those on working holiday visas.
+
+#### Figures 8-13 {.tabset}
+
+##### Figure 8
+
+```{r Fig8, echo=FALSE}
+
+plot1 <- read1[table_nbr==142
+               &measure1!='S'
+               &var1_value==2024
+               &var3_value!='Diasporic Birth Citizen'
+               &var2_value<=2023
+               &!var4_value %in% c('Diplomatic etc','NA','Unknown (Presumed resident)')
+               ,.(total=sum(as.numeric(measure1))/1000)
+               , by=.(arrival_yr=as.numeric(var2_value)
+                      ,arrival_age=var4_value
+                      ,transcat=fcase(substr(var3_value,1,3)=='Res','Resident in NZ'
+                                      ,var3_value %in% c('Deceased','Presumed Deceased'),'Deceased'
+                                      ,default='Not Resident in NZ'
+                      )
+               )
+]
+
+plot1$transcat <- factor(plot1$transcat, levels = c('Deceased'
+                                                    , 'Not Resident in NZ'
+                                                    ,'Resident in NZ'
+)
+)
+
+ggplot(plot1, aes(fill=transcat, x=arrival_yr, y=total)) +
+  geom_bar(position= "fill", stat="identity")+
+  labs(title = "Figure 8: Most migrants leave again, regardless of age at arrival"
+       , subtitle = "Proportion of first-time foreign-born migrants by status in 2024"
+       , x="Year of first migration", y = "")+
+  theme_minimal()+
+  scale_y_continuous(labels=scales::percent)+
+  theme(axis.text.x = element_text(angle=-90, hjust=1, vjust=0.5))+
+  facet_wrap(vars(arrival_age),labeller=labeller(arrival_age = function(x) str_wrap(paste("Age at Arrival: ", x),width=25), ncol=3))+
+  scale_fill_manual(name = "Status in 2024", values=tsy_palette3)
+```
+
+##### Figure 9
+
+```{r Fig9, echo=FALSE}
+
+plot1 <- read1[table_nbr==143
+               &measure1!='S'
+               &var3_value!='Diasporic Birth Citizen'
+               &var2_value<=2023
+               &!var4_value %in% c('Diplomatic etc','NA','Unknown (Presumed resident)')
+               ,.(total=sum(as.numeric(measure1))/1000)
+               , by=.(arrival_yr=as.numeric(var2_value)
+                      , gender=fcase(var1_value==1,'Male'
+                                     ,var1_value==0,'Female'
+                                    )
+                      ,transcat=fcase(substr(var3_value,1,3)=='Res','Resident in NZ'
+                                      ,var3_value %in% c('Deceased','Presumed Deceased'),'Deceased'
+                                      ,default='Not Resident in NZ'
+                      )
+               )
+]
+
+plot1$transcat <- factor(plot1$transcat, levels = c('Deceased'
+                                                    , 'Not Resident in NZ'
+                                                    ,'Resident in NZ'
+)
+)
+
+ggplot(plot1, aes(fill=transcat, x=arrival_yr, y=total)) +
+  geom_bar(position= "fill", stat="identity")+
+  labs(title = "Figure 9: Long-term retention is slightly higher among female migrants"
+       , subtitle = "Proportion of first-time foreign-born migrants by status in 2024"
+       , x="Year of first migration", y = "")+
+  theme_minimal()+
+  scale_y_continuous(labels=scales::percent)+
+  facet_wrap(vars(gender),labeller=labeller(gender = function(x) str_wrap(paste("Gender: ", x),width=25), ncol=3))+
+  scale_fill_manual(name = "Status in 2024", values=tsy_palette3)
+
+```
+
+##### Figure 10
+
+```{r Fig10, echo=FALSE}
+
+plot1 <- read1[table_nbr==143
+               &measure1!='S'
+               &var3_value!='Diasporic Birth Citizen'
+               &var2_value<=2023
+               &!var4_value %in% c('Diplomatic etc','NA','Unknown (Presumed resident)')
+               ,.(total=sum(as.numeric(measure1))/1000)
+               , by=.(arrival_yr=as.numeric(var2_value)
+                      , initial_visa=visa_map(var4_value)
+                      ,transcat=fcase(substr(var3_value,1,3)=='Res','Resident in NZ'
+                                      ,var3_value %in% c('Deceased','Presumed Deceased'),'Deceased'
+                                      ,default='Not Resident in NZ'
+                                    )
+                      )
+]
+
+plot1$transcat <- factor(plot1$transcat, levels = c('Deceased'
+                                                    , 'Not Resident in NZ'
+                                                    ,'Resident in NZ'
+)
+)
+
+ggplot(plot1, aes(fill=transcat, x=arrival_yr, y=total)) +
+  geom_bar(position= "fill", stat="identity")+
+  labs(title = "Figure 10: Retention varies by initial legal basis for presence"
+       , subtitle = "Proportion of first-time foreign-born migrants by status in 2024"
+       , x="Year of first migration", y = "")+
+  theme_minimal()+
+  scale_y_continuous(labels=scales::percent)+
+  facet_wrap(vars(initial_visa),labeller=labeller(initial_visa = function(x) str_wrap(paste("Initial legal basis: ", x),width=25), ncol=3))+
+  theme(axis.text.x = element_text(angle=-90, hjust=1, vjust=0.5))+
+  scale_fill_manual(name = "Status in 2024", values=tsy_palette3)
+
+```
+
+##### Figure 11
+
+```{r Fig11, echo=FALSE}
+
+plot1 <- read1[table_nbr==14
+               &measure1!='S'
+               &var3_value!='Diasporic Birth Citizen'
+               &var4_value!='NA'
+               &var4_value!='Unknown (Presumed resident)'
+               &var4_value!='Diplomatic etc'
+               &var2_value == 2005
+               &var1_value>2005
+               ,.(total=sum(as.numeric(measure1))/1000)
+               , by=.(yr=as.numeric(var1_value)
+                      ,visa=visa_map(var4_value)
+                      ,transcat=transcat_map(var3_value)
+                      )
+               
+                  ]
+
+
+plot1$transcat <- factor(plot1$transcat, levels =
+                           transcat_factor)
+
+ggplot(plot1, aes(fill=transcat, x=yr, y=total)) +
+  geom_bar(position= "fill", stat="identity")+
+  labs(title = "Figure 11: Migrants who stay often change visa type"
+       , subtitle = "Proportion of migrants first arriving in 2005 by
+subsequent status"
+       , x="Year", y = "")+
+  theme_minimal()+
+  facet_wrap(vars(visa),labeller=labeller(visa = function(x) str_wrap(paste("Initial legal basis: ", x),width=16), ncol=2))+
+  scale_y_continuous(labels=scales::percent)+
+  theme(axis.text.x = element_text(angle=-90, hjust=1, vjust=0.5))+
+  scale_fill_manual(name = "Status", values=transcat_colours)
+
+```
+
+
+##### Figure 12
+
+```{r Fig12, echo=FALSE}
+
+
+read1.1 <- read1[table_nbr==16
+                 &measure1!='S'
+                 &var3_value!='Diasporic Birth Citizen'
+                 &var1_value==var2_value
+                 &var4_value!='NA'
+                 ,.(total=sum(as.numeric(measure1))/1000)
+                 , by=.(arrival_year=as.numeric(var2_value)
+                        ,visa=var4_value
+                 )
+]
+
+read1.2 <- read1[table_nbr==16
+                 &measure1!='S'
+                 &var3_value!='Diasporic Birth Citizen'
+                 &var4_value!='NA'
+                 &var1_value>var2_value
+                 &substr(var3_value,1,3)=='Res'
+                 ,.(subtotal=sum(as.numeric(measure1))/1000)
+                 , by=.(years_since_arrival=as.numeric(var1_value)-as.numeric(var2_value)
+                        ,arrival_year=as.numeric(var2_value)
+                        ,visa=var4_value
+                 )
+]
+
+read1.3 <- read1.2[read1.1,on=.(arrival_year,visa)]
+
+read1.4 <- read1.3[substr(visa,1,1)%in%c('R','W','S')
+                   ,.(group=fcase(substr(visa,1,1)=='R','Resident Visa'
+                                  ,substr(visa,1,1)=='W','Non-residential Work Visa'
+                                  ,substr(visa,1,1)=='S','Student Visa')
+                      ,arrival_year,
+                      years_since_arrival
+                      ,visa
+                      ,total=total
+                      ,percent=subtotal/total
+                      )]
+
+plot1 <- read1.4[arrival_year %in% c(2005)
+                 &substr(visa,1,3)!='Unk'
+                 &years_since_arrival == 10]
+
+plot1$group <- factor(plot1$group, levels=c('Resident Visa'
+                                          ,'Non-residential Work Visa'
+                                          ,'Student Visa'
+                                          ))
+
+ggplot(plot1, aes(fill=group, x=reorder(visa,percent), y=percent)) +
+  geom_bar(position= "dodge", stat="identity")+
+  labs(title = "Figure 12: Migrant retention varies substantially by
+detailed visa type for students and temporary workers"
+       , subtitle = "Proportion of first-time migrants in 2005 still resident in NZ in 2015"
+       , x="Detailed Initial Visa Type", y = "")+
+  theme_minimal()+
+  scale_y_continuous(breaks=c(0,0.2,0.4,0.6,0.8),labels=scales::percent)+
+  coord_flip()+
+  theme(panel.grid.major.y = element_blank())+
+  theme(panel.grid.minor.x = element_blank())+
+  geom_text(data=plot1,
+            aes(x=visa,y=1,label=paste0("n= ",sprintf("%.1f",plot1$total),"k"))
+            ,size=3
+            ,hjust=1
+            ,inherit.aes=FALSE
+  )+
+  scale_fill_manual(name = "Visa Group", values=visa_colours)
+```
+
+##### Figure 13
+
+```{r Fig13, echo=FALSE}
+
+read1.1 <- read1[table_nbr==15
+                 &measure1!='S'
+                 &var3_value!='Diasporic Birth Citizen'
+                 &var2_value!='Presumed Parent'
+                 &var4_value!='NA'
+                 &var1_value==2005
+                 &is.na(var2_value)==FALSE
+                 &var2_value!='NULL'
+                 ,.(total=sum(as.numeric(measure1))/1000)
+                 , by=.(reln=var2_value
+                        ,visa=visa_map(var4_value)
+                        )
+                ]
+
+read1.2 <- read1[table_nbr==15
+                 &measure1!='S'
+                 &var3_value!='Diasporic Birth Citizen'
+                 &var2_value!='Presumed Parent'
+                 &var4_value!='NA'
+                 &var2_value!='NULL'
+                 &substr(var3_value,1,3)=='Res'
+                 ,.(subtotal=sum(as.numeric(measure1))/1000)
+                 , by=.(years_since_arrival=as.numeric(var1_value)-2005
+                        ,reln=var2_value
+                        ,visa=visa_map(var4_value)
+                 )
+                ]
+
+read1.3 <- read1.2[read1.1,on=.(reln,visa)]
+
+read1.4 <- read1.3[years_since_arrival>0,.(reln,years_since_arrival,visa,percent=subtotal/total)]
+
+plot1 <- read1.4[substr(visa,1,3)!='Unk']
+
+ggplot(plot1, aes(colour=reln, group=reln, x=years_since_arrival, y=percent)) +
+  geom_line()+
+  labs(title = "Figure 13: Migrant retention is similar for primary and secondary applicants"
+       , subtitle = "Proportion of first-time migrants in 2005 still resident in New Zealand"
+       , x="Years since first arrival", y = "")+
+  scale_y_continuous(labels=scales::percent,limits=c(0,1))+
+  theme_minimal()+
+  facet_wrap(vars(visa),labeller=labeller(visa = function(x) paste("Initial Visa: ", x),ncol=2))+
+  scale_color_manual(name = "Relationship to \nPrimary Applicant", values=tsy_palette3)
+
+```
+
+## 2. Tax paid by the foreign born
+
+### Aggregate contribution of the foreign born
+
+The broad transnational patterns described in section one have important fiscal implications. This paper takes a first step towards understanding these fiscal implications by considering personal income tax that is paid on market income (i.e excluding tax paid on welfare benefits, New Zealand Superannuation etc). When I refer to 'tax' in this paper, this is what I mean. As the focus on the paper is on aggregate fiscal impacts, I usually focus on the total amount of tax paid (or average paid per person), rather than delving into more detailed questions of marginal tax rates and labour supply decisions that are the more usual focus in the literature. Having said that, the preponderance of PAYE in the dataset means that the tax data implicitly reflects the employment outcomes achieved by migrants, which could be usefully examined more closely in any future extension of this work.
+
+In the tax year ending 2024, tax on individual market income totals $56.7b in the dataset. Over 90% of the income in question is wage and salary income, with the rest made up of, for example, payments to shareholders and directors of companies. Future work could investigate the composition of taxable income among the foreign-born more closely, but this paper simply focuses on the total amount of personal tax, which represents  about half of Government's overall tax take in most years (see figure 14). Another quarter or so comes from GST. This is not measured directly in this paper, but income tax will be loosely associated with GST paid as well, as those with higher incomes tend to spend more as well. 
+
+Figure 15 illustrates that the tax paid by birth citizens has fallen substantially over time, even faster than their share of the population. The reverse pattern holds for the foreign-born, whose share of tax paid has grown faster than their share of population. In 2000, foreign-born people  were 24% of the de facto resident population and paid 24% of the tax. By 2024, this group had grown to 32% of the resident population, paying 38% of the tax.^[As discussed in AN25/09, in this dataset I use a novel definition of residence: someone is treated as a de facto resident in a calendar year if they spend nine or more months in New Zealand, even if they are on a temporary visa. This yields a count of migrants slightly higher than the 'usually resident' population in census, thus the estimate of 32% of New Zealand residents being foreign-born in 2024 is a little higher than the 29% reported by Stats NZ as at census night 2023.] 
+
+Figure 16 shows that the disproportionate increase in tax paid by the foreign-born relative to population is attributable to people holding resident or permanent resident visas. People on non-residential work visas have grown as a proportion of the population, and their share of tax has grown too, but by the same amount. Australian citizens and holders of student visas pay very little tax, reflecting their low population shares. And the tax share of non-birth NZ citizens and those with an unknown basis for residence has fallen over time.
+
+Figures 17 and 18 drill down into the more detailed subcateogries of visa to show that, among resident and permanent resident visa-holders, it is those on skilled, investor and entrepreneur visas who pay the most tax relative to their population share. Figure 19 shows that, due to high levels of onward and return migration, up to a quarter of the tax paid each year by the foreign-born is paid by people who subsequently leave New Zealand.  
+
+#### Figures 14-19 {.tabset}
+
+##### Figure 14
+
+```{r Fig14, echo=FALSE}
+
+read1.1 <- read1[table_nbr==3&measure1!='S'
+                ,.(yr=as.numeric(var1_value)
+                   ,'Tax on Individual Market Income' = as.numeric(var2_value)
+                   ,'Tax on Individual Market and Government Income' = as.numeric(var3_value)
+                   )]
+
+# Note for checkers: the following data is from the Inland Revenue website (not the IDI)
+# I have included it for comparisons to the IDI data
+
+read1.2 <- data.table(yr=c(2001:2024)
+                                , "Total Tax Revenue" = c(34.017
+                                                          ,35.503
+                                                          ,39.103
+                                                          ,42.305
+                                                          ,46.595
+                                                          ,51.912
+                                                          ,53.962
+                                                          ,57.067
+                                                          ,55.101
+                                                          ,51.284
+                                                          ,53.731
+                                                          ,56.692
+                                                          ,61.119
+                                                          ,64.153
+                                                          ,67.813
+                                                          ,71.863
+                                                          ,77.714
+                                                          ,81.563
+                                                          ,88.137
+                                                          ,87.424
+                                                          ,103.403
+                                                          ,113.002
+                                                          ,118.498
+                                                          ,127.844))
+
+
+read1.3 <- read1.1[.(read1.2), on=.(yr)]
+
+plot1 <- melt(read1.3,id.vars= c("yr"),measure.vars=c("Tax on Individual Market Income"
+                                                      ,"Tax on Individual Market and Government Income"
+                                                      ,"Total Tax Revenue")
+              )
+
+plot1$variable <- factor(plot1$variable, levels= c("Total Tax Revenue"
+                                                     ,"Tax on Individual Market and Government Income"
+                                                     ,"Tax on Individual Market Income")
+                        )
+
+ggplot(plot1, aes(colour = variable, x=yr, y=value, group=variable))+
+  geom_line()+
+  labs(title = "Figure 14: Taxes paid on individual market income represent
+about half of all Government tax revenue"
+       , subtitle = 'Billions of dollars of tax revenue'
+       , x="Tax Year ending 31 March", y = "$billions")+
+  theme_minimal()+
+  scale_y_continuous(limits=c(0,150))+
+  scale_colour_manual(name = "Tax definition", values=tsy_palette3)
+
+```
+
+
+##### Figure 15
+
+```{r Fig15, echo=FALSE}
+
+read1.1 <- read1[table_nbr==1&measure1!='S'
+                 &measure2!='NULL'
+                 &substr(var4_value,1,3)=='Res'
+                 ,.(tax_subtotal=sum(as.numeric(measure2)))
+                 ,by=.(taxyr=as.numeric(var1_value)+1
+                       ,status = fcase(var4_value=='Resident Birth Citizen','NZ born'
+                                       , default='Foreign born'
+                       )
+                 )
+]
+
+read1.2 <- read1[table_nbr==1
+                 &measure1!='S'
+                 &measure2!='NULL'
+                 &substr(var4_value,1,3)=='Res'
+                 ,.(total_tax=sum(as.numeric(measure2)))
+                 ,by=.(taxyr=as.numeric(var1_value)+1
+                 )
+]
+
+read1.3 <- read1.1[read1.2, on=.(taxyr)]
+
+
+read1.4 <- read1[table_nbr==1
+                 &measure1!='S'
+                 &substr(var4_value,1,3)=='Res'
+                 ,.(person_subtotal=sum(as.numeric(measure1)))
+                 ,by=.(taxyr=as.numeric(var1_value)+1
+                       ,status = fcase(var4_value=='Resident Birth Citizen','NZ born'
+                                       , default='Foreign born'
+                       )
+                 )
+]
+
+read1.5 <- read1[table_nbr==1
+                 &measure1!='S'
+                 &substr(var4_value,1,3)=='Res'
+                 ,.(person_total=sum(as.numeric(measure1)))
+                 ,by=.(taxyr=as.numeric(var1_value)+1
+                 )
+]
+
+read1.6 <- read1.4[read1.5, on=.(taxyr)]
+
+read1.7 <- read1.6[read1.3, on=.(taxyr,status)]
+
+plot1 <- read1.7[,.(taxyr
+                    , status
+                    , person_percent=person_subtotal/person_total
+                    , tax_percent=tax_subtotal/total_tax
+                    )
+                  ]
+
+plot1a <- plot1[status == unique(status)[1]]
+
+plot1b <- plot1[status == unique(status)[2]]
+
+ggplot() +
+  geom_point(data = plot1a
+             , aes(x=person_percent,y=tax_percent,color=taxyr))+
+  
+  scale_color_gradient(name = paste0(unique(plot1a$status))
+                       , low = rgb(103, 168, 84, maxColorValue = 255)
+                       , high = rgb(188, 214, 81, maxColorValue = 255)
+                       , limits = c(2000,2024)
+                       , breaks = c(2000,2024)
+                       )+               
+  new_scale_color() +
+  
+  geom_point(data = plot1b
+             , aes(x=person_percent,y=tax_percent,color=taxyr))+
+  scale_color_gradient(paste0(unique(plot1b$status))
+                       , low = rgb(0, 131, 172, maxColorValue = 255)
+                       , high = rgb(0, 181, 228, maxColorValue = 255)
+                       , limits = c(2000,2024)
+                       , breaks = c(2000,2024)
+                      )+  
+  
+   labs(title = "Figure 15: Foreign-born people increasingly pay more tax than 
+their population share would suggest"
+       , subtitle = "Tax and population shares (for those spending 9+ months in NZ)"
+       , x="% of people", y = "% of tax")+
+ 
+  geom_abline(intercept=0, slope=1)+
+  theme_minimal()+
+  scale_y_continuous(labels=scales::percent)+
+  scale_x_continuous(labels=scales::percent)
+```
+
+##### Figure 16
+
+```{r Fig16, echo=FALSE}
+
+read1.1 <- read1[table_nbr==1&measure1!='S'
+                 &measure2!='NULL'
+                 &substr(var4_value,1,3)=='Res'
+                 &var4_value != 'Resident Birth Citizen'
+                 ,.(tax_subtotal=sum(as.numeric(measure2)))
+                 ,by=.(taxyr=as.numeric(var1_value)+1
+                       ,status = transcat_map2(var4_value)
+                       )
+                 
+]
+
+read1.2 <- read1[table_nbr==1
+                 &measure1!='S'
+                 &measure2!='NULL'
+                 &substr(var4_value,1,3)=='Res'
+                 ,.(total_tax=sum(as.numeric(measure2)))
+                 ,by=.(taxyr=as.numeric(var1_value)+1
+                 )
+                ]
+
+read1.3 <- read1.1[read1.2, on=.(taxyr)]
+
+
+read1.4 <- read1[table_nbr==1
+                 &measure1!='S'
+                 &var4_value != 'Resident Birth Citizen'
+                 &substr(var4_value,1,3)=='Res'
+                 ,.(person_subtotal=sum(as.numeric(measure1)))
+                 ,by=.(taxyr=as.numeric(var1_value)+1
+                       ,status = transcat_map2(var4_value)
+                       )
+                ]
+
+read1.5 <- read1[table_nbr==1
+                 &measure1!='S'
+                 &substr(var4_value,1,3)=='Res'
+                 ,.(person_total=sum(as.numeric(measure1)))
+                 ,by=.(taxyr=as.numeric(var1_value)+1
+                 )
+]
+
+read1.6 <- read1.4[read1.5, on=.(taxyr)]
+
+read1.7 <- read1.6[read1.3, on=.(taxyr,status)]
+
+plot1 <- read1.7[,.(taxyr
+                    , status
+                    , person_percent=person_subtotal/person_total
+                    , tax_percent=tax_subtotal/total_tax
+)
+]
+
+
+ggplot() +
+  geom_point(data = plot1
+             , aes(x=person_percent,y=tax_percent,color=taxyr))+
+  
+  scale_color_gradient(name = paste0(unique(plot1a$status))
+                       , low = rgb(0, 131, 172, maxColorValue = 255)
+                       , high = rgb(62, 64, 58, maxColorValue = 255)
+                       , limits = c(2000,2024)
+                       , breaks = c(2000,2024)
+  )+               
+
+  labs(title = "Figure 16: Holders of resident and permanent resident visas
+account for all the growth in foreign-born tax receipts"
+       , subtitle = "Tax and population shares (for those spending 9+ months in NZ)"
+       , x="% of people", y = "% of tax")+
+  facet_wrap(vars(status),labeller=labeller(status = function(x) str_wrap(paste("Legal status: ", x), width=20), ncol=3))+
+  geom_abline(intercept=0, slope=1)+
+  theme_minimal()+
+  scale_y_continuous(labels=scales::percent)+
+  scale_x_continuous(labels=scales::percent)
+
+```
+
+##### Figure 17
+
+```{r Fig17, echo=FALSE}
+
+plot1 <- read1[table_nbr==4
+               &measure1!='S'
+               &var1_value!='NULL'
+               &var3_value!='NA'
+               &substr(var3_value,1,3)!='C.B'
+               &var2_value!='NULL'
+               &var3_value!='NULL'
+               ,.(tax=sum(as.numeric(measure2)))
+               , by=.(yr=as.numeric(var1_value)
+                      ,visa_subcat=visa_sub_map(var3_value)
+                      )
+              ]
+
+
+ggplot(plot1, aes(fill=visa_subcat, x=yr, y=tax))+
+  geom_bar(position= "fill", stat="identity")+
+  labs(title = "Figure 17: Those with skilled, investor and entreprenur visas
+pay about 42% of all tax paid by the foreign-born"
+       , subtitle = "Proportion of all tax paid by foreign-born residents"
+       , x="Tax Year ending 31 March", y = "")+
+  scale_y_continuous(labels=scales::percent)+
+  theme_minimal()+
+  scale_fill_manual(name = "Visa Subcategory", values=visa_sub_colours)
+
+```
+
+##### Figure 18
+
+```{r Fig18, echo=FALSE}
+
+plot1 <- read1[table_nbr==4
+               &measure1!='S'
+               &var1_value!='NULL'
+               &var3_value!='NA'
+               &substr(var3_value,1,3)!='C.B'
+               &var2_value!='NULL'
+               &var3_value!='NULL'
+               ,.(total=sum(as.numeric(measure1)))
+               , by=.(yr=as.numeric(var1_value)
+                      ,visa_subcat=visa_sub_map(var3_value)
+               )
+]
+
+ggplot(plot1, aes(fill=visa_subcat, x=yr, y=total))+
+  geom_bar(position= "fill", stat="identity")+
+  labs(title = "Figure 18: Those with skilled, investor and entreprenur visas
+are only 32% of the foreign-born population"
+       , subtitle = "Proportion of foreign-born people resident in New Zealand"
+       , x="Tax Year ending 31 March", y = "")+
+  scale_y_continuous(labels=scales::percent)+
+  theme_minimal()+
+  scale_fill_manual(name = "Visa Subcategory", values=visa_sub_colours)
+
+```
+
+
+##### Figure 19
+
+```{r Fig19, echo=FALSE}
+
+plot1 <- read1[table_nbr==19
+               &measure1!='S'
+               &var1_value<=2023
+               &var2_value!='NULL'
+               ,.(total=sum(as.numeric(measure2)))
+               , by=.(taxyr=as.numeric(var1_value)
+                      ,status=var2_value
+                      )
+               ]
+
+plot1$status <- factor(plot1$status, levels =
+                           c('Deceased'
+                             , 'Not Resident in NZ'
+                             , 'Resident in NZ'
+                           ))
+
+ggplot(plot1, aes(fill=status, x=taxyr, y=total)) +
+  theme(text=element_text(family="Nunito Sans"))+
+  geom_bar(position= "fill", stat="identity")+
+  labs(title = "Figure 19: Up to a quarter of tax paid by the foreign-born
+is paid by people who subsequently leave NZ"
+       , subtitle = "Proportion of tax paid by foreign-born people in year by status in 2024"
+       , x="Tax Year", y = "")+
+  theme_minimal()+
+  scale_y_continuous(labels=scales::percent)+    
+  scale_fill_manual(name = "Status in 2024", values=tsy_palette3)
+
+```
+
+### Tax paid by age and detailed visa type
+
+That the foreign-born share of tax is higher than the population share partly reflects the age structure of this group. Figure 20 shows that the age distribution of migrants is concentrated in the middle years of life compared to birth citizens, who make up larger proportions of the young and old populations. The one exception to this general pattern is for non-birth citizens, who skew older. This reflects the fact that non-birth citizens will generally spend a period of time as residents before gaining citizenship. It also reflects that their citizenship is inferred from the fact that they have crossed the border with a NZ passport, thus creating a delay in identifying them as such.
+
+However, there are also differences in the distribution of tax paid within each age band, as shown in figure 21. This is the first of many box and whisker plots in the rest of this paper. For any readers unfamiliar with this type of chart, a box and whisker shows the 25th and 75th percentile of a distribution at either end of the box, with a line in the box representing the median. In this paper, the ends of the whiskers represent the 10th and 90th percentiles, in order to comply with the IDI's confidentiality rules.^[Percentiles closer to the mininum and maximum can be reported, but only for groups with a large number of observations. For consistency, all graphs in this paper are restricted to the 10th and 90th percentiles, even for groups large enough to allow reporting of higher/lower percentiles.] 
+
+Figure 21 shows that between the age of 20 and 49, residents, permanent residents and non-birth citizens have tax payment distributions that are to the right of birth-citizens. However, among people aged 50 and older, the distributions are much more overlapping. The distribution of taxes paid by people non-residential work visas is more condensed, with less of a right skew. The lower quartile is similar to that for the other groups, presumably because most people with these visas are indeed in work. But the median, upper quartile and 90th percentile are all below that of other groups, presumably reflecting lower average pay.
+
+The distribution of taxes for the 'unknown' category is also somewhat lower than for other categories. This is something of a residual group, as discussed in the accompanying methodological note (AN25/09). Most people in this group would have been granted a visa (or citizenship) prior to 2000, but these are not in the data and they have not subsequently left the country (otherwise we would have information about them from their passports).
+
+Figures 22 and 23 provide more detail about the tax distribution for detailed visa categories among men and women. Within each age group and visa type, men tend to pay more tax than women. Among men, those on skilled, investor and entrepreneurial visas tend to pay more tax than the NZ-born, with the difference being greatest for men in their 30s and 40s. In comparison, holders of family, humanitarian and pacific variants of resident and permanent resident visas pay less tax on average than NZ and Australian citizens.
+
+Among women, holders of skilled, investor and entrepreneur visas tend to pay more tax than NZ birth citizens, but the difference is smaller than for men. There is also very little difference in the average tax paid by female australian citizens relative to female NZ birth citizens, whereas Australian men tend to pay more tax on average than NZ-born men.
+
+#### Figures 20-23 {.tabset}
+
+##### Figure 20
+
+```{r Fig20, echo=FALSE}
+
+read1.1 <- read1[var4_value!='Visitor'
+                 &var4_value!='Diplomatic etc'
+                 &table_nbr==4
+                 &measure1!='S'
+                 &var1_value==2024
+                 ,.(sub_total=sum(as.numeric(measure1)/1000000))
+                 ,by=.(age=as.numeric(var2_value)
+                       ,visa_cat=visa_map(var4_value)
+                       )
+]
+
+read1.2 <- read1.1[,.(total=sum(sub_total))
+                   ,by=.(age)]
+
+
+read1.3 <- read1.1[read1.2,on=.(age)]
+
+
+plot1 <- read1.3[age<100
+                 ,.(age_group = fcase(age==0, '0-9'
+                                      ,age==10,'10-19'
+                                      ,age==20,'20-29'
+                                      ,age==30,'30-39'
+                                      ,age==40,'40-49'
+                                      ,age==50,'50-59'
+                                      ,age==60,'60-69'
+                                      ,age==70,'70-79'
+                                      ,age==80,'80-89'
+                                      ,age==90,'90+')
+                    ,visa_cat
+                    ,percent=sub_total)]
+
+plot1$visa_cat <- factor(plot1$visa_cat, levels=visa_factor)
+
+ggplot(plot1, aes(fill=visa_cat, x=age_group, y=percent))+
+  geom_bar(position= "fill", stat="identity")+
+  labs(title = "Figure 20: Compared to birth citizens, the age distribution of
+foreign-born is more concentrated among middle age"
+       , subtitle = "Proportion of people to spend 9+ months in NZ in 2023"
+       , x="Age Group", y = "")+
+  theme_minimal()+
+  scale_y_continuous(labels=scales::percent)+
+  coord_flip()+
+  scale_fill_manual(name = "Legal Status", values=visa_colours)
+
+```
+
+
+##### Figure 21
+
+```{r Fig21, echo=FALSE}
+
+read1.1 <- read1[table_nbr==5&measure1!='S'
+                 &measure2!='S'
+                 &var1_value!='2025'
+                 &var2_value %in% c(20,30,40,50,60)
+                 &var3_value %in% c('Birth Citizen'
+                                    ,'Non-birth Citizen'
+                                    ,'Non-residential work'
+                                    ,'Permanent Resident'
+                                    , 'Resident'
+                                    , 'Unknown (Presumed resident)')
+                 &var4_value %in% c('p10','p25','p50','p75','p90')
+                 &var1_value==2024
+                 ,.(taxyr=as.numeric(var1_value)
+                    , visa_cat = visa_map(var3_value)
+                    , age= fcase(var2_value==20,'20-29'
+                                 ,var2_value==30,'30-39'
+                                 ,var2_value==40,'40-49'
+                                 ,var2_value==50,'50-59'
+                                 ,var2_value==60,'60-69'
+                                 ,var2_value==70,'70-79'
+                                 ,var2_value==80,'80+')
+                    , quantile=var4_value
+                    , tax = as.numeric(measure2)
+                 )]
+
+read1.2 <- dcast(read1.1, taxyr+ age+visa_cat ~ quantile, value.var="tax")
+
+read1.3 <- read1[table_nbr==5&measure1!='S'
+                 &measure2!='S'
+                 &var1_value!='2025'
+                 &var2_value %in% c(20,30,40,50,60)
+                 &var3_value %in% c('Birth Citizen'
+                                    ,'Non-birth Citizen'
+                                    ,'Non-residential work'
+                                    ,'Permanent Resident'
+                                    , 'Resident'
+                                    , 'Unknown (Presumed resident)')
+                 &var4_value %in% c('p10','p25','p50','p75','p90')
+                 &var1_value==2024
+                 ,.(N=round((max(as.numeric(measure1))/1000),1))
+                 ,by=.(taxyr=as.numeric(var1_value)
+                       , visa_cat = visa_map(var3_value)
+                       , age= fcase(var2_value==20,'20-29'
+                                    ,var2_value==30,'30-39'
+                                    ,var2_value==40,'40-49'
+                                    ,var2_value==50,'50-59'
+                                    ,var2_value==60,'60-69'
+                                    ,var2_value==70,'70-79'
+                                    ,var2_value==80,'80+')
+                 )]
+
+plot1 <- read1.3[read1.2, on=.(age, visa_cat, taxyr)]
+
+plot1$visa_cat <- factor(plot1$visa_cat, levels= c("Permanent Resident Visa"
+                                                   ,"Resident Visa"
+                                                   ,"Non-birth NZ Citizen"
+                                                   ,"NZ Birth Citizen"
+                                                   ,"Non-residential Work Visa"
+                                                   ,"Unknown (Presumed resident)"))
+
+ggplot(plot1, aes(fill=visa_cat,x=visa_cat,group=visa_cat,ymin=p10,lower=p25,middle=p50,upper=p75,ymax=p90))+
+  labs(title = "Figure 21: Until the age of 50, the typical migrant pays
+more tax than the typical birth citizen"
+       , subtitle = 'Tax paid on market income by people present in NZ for 9+ months
+in 2023 (p10-p90)'
+       , y="", x = "Legal Status")+
+  geom_boxplot(stat="identity")+
+  theme_minimal()+
+  theme(panel.grid.major.y = element_blank())+
+  theme(panel.grid.minor.x = element_blank())+
+  facet_wrap(vars(age),labeller=labeller(age = function(x) str_wrap(paste("Age: ", x), width=20)),ncol=2)+
+  scale_y_continuous(breaks = c(0,50000,100000), limits=c(0,130000),labels = scales::dollar)+
+  scale_fill_manual(name = "Legal Status", values=visa_colours)+
+  geom_text(data=plot1,
+            aes(x=visa_cat,y=130000,label=paste0("n= ",format(plot1$N,nsmall=1),"k"))
+            ,size=3
+            ,hjust=1
+            ,inherit.aes=FALSE
+            )+
+  coord_flip()+
+  guides(fill="none")
+  
+```
+
+
+##### Figure 22
+
+```{r Fig22, echo=FALSE}
+
+read1.1 <- read1[table_nbr==7
+                 &measure1!='S'
+                 &measure2!='S'
+                 &var1_value=='Male'
+                 &var3_value %in% c('A.Australian'
+                                    , 'C.Birth_citizen'
+                                    , 'C.Non_birth_citizen'
+                                    , 'PR.Skilled/investor/entreprene'
+                                    , 'PR.Family'
+                                    , 'PR.Humanitarian and Pacific'
+                                    , 'PR.Returning resident'
+                                    , 'R.Skilled/investor/entrepreneu'
+                                    , 'R.Family'
+                                    , 'R.Humanitarian and Pacific'
+                                    , 'R.Returning resident'
+                                    , 'Unknown (Presumed resident)'
+                                    , default='?')
+                 &var2_value %in% c(20:60)
+                 &var4_value %in% c('p10','p25','p50','p75','p90')
+                 
+                 ,.(visa_cat = var3_value
+                    , age= fcase(var2_value==20,'20-29'
+                                 ,var2_value==30,'30-39'
+                                 ,var2_value==40,'40-49'
+                                 ,var2_value==50,'50-59'
+                                 ,var2_value==60,'60-69'
+                                 ,var2_value==70,'70-79'
+                                 ,var2_value==80,'80+')
+                    , quantile=var4_value
+                    , tax = as.numeric(measure2)
+                 )]
+
+read1.2 <- dcast(read1.1, age+visa_cat ~ quantile, value.var="tax")
+
+read1.3 <- read1[table_nbr==7
+                 &measure1!='S'
+                 &measure2!='S'
+                 &var1_value == 'Male'
+                 &var3_value %in% c('A.Australian'
+                                    , 'C.Birth_citizen'
+                                    , 'C.Non_birth_citizen'
+                                    , 'PR.Skilled/investor/entreprene'
+                                    ,'PR.Family'
+                                    ,'PR.Humanitarian and Pacific'
+                                    ,'PR.Returning resident'
+                                    ,'R.Skilled/investor/entrepreneu'
+                                    ,'R.Family'
+                                    ,'R.Humanitarian and Pacific'
+                                    ,'R.Returning resident'
+                                    ,'Unknown (Presumed resident)'
+                                    , default='?')
+                 &var2_value %in% c(20:60)
+                 &var4_value %in% c('p10','p25','p50','p75','p90')
+                 ,.(N=round((max(as.numeric(measure1))/1000),1))
+                 ,by=.(visa_cat = var3_value
+                       , age= fcase(var2_value==20,'20-29'
+                                    ,var2_value==30,'30-39'
+                                    ,var2_value==40,'40-49'
+                                    ,var2_value==50,'50-59'
+                                    ,var2_value==60,'60-69'
+                                    ,var2_value==70,'70-79'
+                                    ,var2_value==80,'80+')
+                 )]
+
+plot1 <- read1.3[read1.2, on=.(age, visa_cat)]
+
+plot1$visa_cat <- factor(plot1$visa_cat, levels= c('Unknown (Presumed resident)'
+                                                   , 'PR.Humanitarian and Pacific'
+                                                   , 'R.Humanitarian and Pacific'
+                                                   , 'R.Other'
+                                                   , 'PR.Other'
+                                                   , 'R.Family' 
+                                                   , 'PR.Family'
+                                                   , 'C.Birth_citizen'
+                                                   , 'C.Non_birth_citizen'
+                                                   , 'A.Australian'
+                                                   , 'PR.Returning resident'
+                                                   , 'R.Skilled/investor/entrepreneu'
+                                                   , 'R.Returning resident'
+                                                   , 'PR.Skilled/investor/entreprene'
+)
+)
+
+ggplot(plot1, aes(fill=visa_cat,x=visa_cat,group=visa_cat,ymin=p10,lower=p25,middle=p50,upper=p75,ymax=p90))+
+  labs(title = "Figure 22: Among men, skilled migrants tend to pay the
+highest tax on average"
+       , subtitle = 'Tax paid on market income by men in NZ for 9+ months
+in 2023 (p10-p90)'
+       , y="", x = "Detailed Legal Status")+
+  geom_boxplot(stat="identity")+
+  theme_minimal()+
+  coord_flip()+
+  theme(panel.grid.major.y = element_blank())+
+  theme(panel.grid.minor.x = element_blank())+
+  facet_wrap(vars(age),labeller=labeller(age = function(x) str_wrap(paste("Age: ", x), width=20)), ncol=3)+
+  scale_y_continuous(breaks = c(0,50000,100000), limits=c(0,130000),labels = scales::dollar)+
+  geom_text(data=plot1,
+            aes(x=visa_cat,y=130000,label=paste0("n= ",format(plot1$N,nsmall=1),"k"))
+            ,size=3
+            ,hjust=1
+            ,inherit.aes=FALSE
+  )+
+  scale_fill_manual(name = "Legal Status", values=visa_colours2)+
+  guides(fill="none")
+```
+
+##### Figure 23
+
+```{r Fig23, echo=FALSE}
+
+read1.1 <- read1[table_nbr==7
+                 &measure1!='S'
+                 &measure2!='S'
+                 &var1_value=='Female'
+                 &var3_value %in% c('A.Australian'
+                                    , 'C.Birth_citizen'
+                                    , 'C.Non_birth_citizen'
+                                    , 'PR.Skilled/investor/entreprene'
+                                    , 'PR.Family'
+                                    , 'PR.Humanitarian and Pacific'
+                                    , 'PR.Returning resident'
+                                    , 'R.Skilled/investor/entrepreneu'
+                                    , 'R.Family'
+                                    , 'R.Humanitarian and Pacific'
+                                    , 'R.Returning resident'
+                                    , 'Unknown (Presumed resident)'
+                                    , default='?')
+                 &var2_value %in% c(20:60)
+                 &var4_value %in% c('p10','p25','p50','p75','p90')
+                 
+                 ,.(visa_cat = var3_value
+                    , age= fcase(var2_value==20,'20-29'
+                                 ,var2_value==30,'30-39'
+                                 ,var2_value==40,'40-49'
+                                 ,var2_value==50,'50-59'
+                                 ,var2_value==60,'60-69'
+                                 ,var2_value==70,'70-79'
+                                 ,var2_value==80,'80+')
+                    , quantile=var4_value
+                    , tax = as.numeric(measure2)
+                 )]
+
+read1.2 <- dcast(read1.1, age+visa_cat ~ quantile, value.var="tax")
+
+read1.3 <- read1[table_nbr==7
+                 &measure1!='S'
+                 &measure2!='S'
+                 &var1_value == 'Female'
+                 &var3_value %in% c('A.Australian'
+                                    , 'C.Birth_citizen'
+                                    , 'C.Non_birth_citizen'
+                                    , 'PR.Skilled/investor/entreprene'
+                                    ,'PR.Family'
+                                    ,'PR.Humanitarian and Pacific'
+                                    ,'PR.Returning resident'
+                                    ,'R.Skilled/investor/entrepreneu'
+                                    ,'R.Family'
+                                    ,'R.Humanitarian and Pacific'
+                                    ,'R.Returning resident'
+                                    ,'Unknown (Presumed resident)'
+                                    , default='?')
+                 &var2_value %in% c(20:60)
+                 &var4_value %in% c('p10','p25','p50','p75','p90')
+                 ,.(N=round((max(as.numeric(measure1))/1000),1))
+                 ,by=.(visa_cat = var3_value
+                       , age= fcase(var2_value==20,'20-29'
+                                    ,var2_value==30,'30-39'
+                                    ,var2_value==40,'40-49'
+                                    ,var2_value==50,'50-59'
+                                    ,var2_value==60,'60-69'
+                                    ,var2_value==70,'70-79'
+                                    ,var2_value==80,'80+')
+                 )]
+
+plot1 <- read1.3[read1.2, on=.(age, visa_cat)]
+
+plot1$visa_cat <- factor(plot1$visa_cat, levels= c('Unknown (Presumed resident)'
+                                                   , 'PR.Humanitarian and Pacific'
+                                                   , 'R.Humanitarian and Pacific'
+                                                   , 'R.Other'
+                                                   , 'PR.Other'
+                                                   , 'R.Family' 
+                                                   , 'PR.Family'
+                                                   , 'C.Birth_citizen'
+                                                   , 'C.Non_birth_citizen'
+                                                   , 'A.Australian'
+                                                   , 'PR.Returning resident'
+                                                   , 'R.Skilled/investor/entrepreneu'
+                                                   , 'R.Returning resident'
+                                                   , 'PR.Skilled/investor/entreprene'
+)
+)
+
+ggplot(plot1, aes(fill=visa_cat,x=visa_cat,group=visa_cat,ymin=p10,lower=p25,middle=p50,upper=p75,ymax=p90))+
+  labs(title = "Figure 23: There is less difference in tax paid by NZ-
+and foreign-born women than for men"
+       , subtitle = 'Tax paid on market income by women in NZ for 9+ months
+in 2023 (p10-p90)'
+       , y="", x = "Detailed Legal Status")+
+  geom_boxplot(stat="identity")+
+  theme_minimal()+
+  coord_flip()+
+  theme(panel.grid.major.y = element_blank())+
+  theme(panel.grid.minor.x = element_blank())+
+  facet_wrap(vars(age),labeller=labeller(age = function(x) str_wrap(paste("Age: ", x), width=20)), ncol=3)+
+  scale_y_continuous(breaks = c(0,50000,100000), limits=c(0,130000),labels = scales::dollar)+
+  geom_text(data=plot1,
+            aes(x=visa_cat,y=130000,label=paste0("n= ",format(plot1$N,nsmall=1),"k"))
+            ,size=3
+            ,hjust=1
+            ,inherit.aes=FALSE
+  )+
+  scale_fill_manual(name = "Legal Status", values=visa_colours2)+
+  guides(fill="none")
+```
+
+## 3. Variation in tax paid by skilled, investor and entrepreneur visa-holders
+
+### Tax payment distributions by nationality, age, and relationship to primary applicant
+
+In this section we drill down on holders of skilled, investor and entrepreneur visas, as this group of migrants pays the most tax on average. While the distribution of tax paid is higher than for other groups, there is still wide variation and substantial overlap in the distributions.
+
+Figures 24-26 consider the fact that approaching half of those present under a skilled visa are secondary applicants. Figure 24 shows that the composition between primary and secondary applicants has stayed fairly stable over time. It also shows a large increase in the total number of people resident in NZ under a skilled visa in recent years, with a notable step up in 2023. This reflects the large-scale granting of residence visas to people under the RV2021 programme, which recognised that many people had become de facto residents due to the border closures during the COVID-19 pandemic.
+
+Figure 26 illustrates notable differences in the balance between primary and secondary applicants over time and between nationalities. Migrants from China and South Asia are increasingly likely to come alone, whereas migrants from the Pacific, Philippines and Africa are more likely to bring children.
+
+Figure 25 shows quite a large difference in taxes paid between primary applicants and their presumed spouses. However, it also shows that among presumed children (who have evidently aged into adulthood since first arriving) pay somewhat more tax, approaching that of the primary applicants.
+
+#### Figures 24-26 {.tabset}
+
+
+##### Figure 24
+
+```{r Fig24, echo=FALSE}
+
+plot1 <- read1[table_nbr==10
+                 &measure1!='S'
+                 &measure2!='S'
+                &var4_value!='Presumed Parent'
+                 ,.(total=sum(as.numeric(measure1))/1000000)
+                  ,by=.(taxyr=as.numeric(var1_value)
+                      , reln=var4_value
+                    )]
+
+plot1$reln <- factor(plot1$reln, levels= c('Presumed Child'
+                                          , 'Presumed Spouse'
+                                          , 'Self'
+                                          )
+                      )
+
+ggplot(plot1, aes(fill=reln, x=taxyr, y=total))+
+  geom_bar(position= "stack", stat="identity")+
+  labs(title = "Figure 24: Secondary applicants are nearly half of the
+skilled/investor/entrepreneur population "
+       , subtitle = "Millions of people present in NZ for 9+ months under a
+skilled, investor or entrepreneur visa"
+       , x="Tax Year ending 31 March", y = "Millions of people")+
+  theme_minimal()+
+  scale_y_continuous(breaks=c(0,0.2,0.4,0.6))+
+  scale_fill_manual(name = "Relationship to Primary Applicant", values=tsy_palette3)
+```
+
+
+##### Figure 25
+
+```{r Fig25, echo=FALSE}
+
+read1.1 <- read1[table_nbr==9
+                 &measure1!='S'
+                 &measure2!='S'
+                 &var3_value!='NULL'
+                 &var3_value!='NA'
+                 &var3_value !='Presumed Parent'
+                 &var2_value %in% c(20:60)
+                 &var4_value %in% c('p10','p25','p50','p75','p90')
+                 &var1_value==2024
+                 ,.(taxyr=as.numeric(var1_value)
+                    , reln = var3_value
+                    , age= fcase(var2_value==20,'20-29'
+                                 ,var2_value==30,'30-39'
+                                 ,var2_value==40,'40-49'
+                                 ,var2_value==50,'50-59'
+                                 ,var2_value==60,'60-69'
+                                 ,var2_value==70,'70-79'
+                                 ,var2_value==80,'80+')
+                    , quantile=var4_value
+                    , tax = as.numeric(measure2)
+                 )]
+
+read1.2 <- dcast(read1.1, taxyr+age+reln ~ quantile, value.var="tax")
+
+
+read1.3 <- read1[table_nbr==9
+                 &measure1!='S'
+                 &measure2!='S'
+                 &var3_value!='NULL'
+                 &var3_value!='NA'
+                 &var3_value !='Presumed Parent'
+                 &var2_value %in% c(20:60)
+                 &var4_value %in% c('p10','p25','p50','p75','p90')
+                 &var1_value==2024
+                 ,.(N=round((max(as.numeric(measure1))/1000),1))
+                 ,by=.(taxyr=as.numeric(var1_value)
+                    , reln = var3_value
+                    , age= fcase(var2_value==20,'20-29'
+                                 ,var2_value==30,'30-39'
+                                 ,var2_value==40,'40-49'
+                                 ,var2_value==50,'50-59'
+                                 ,var2_value==60,'60-69'
+                                 ,var2_value==70,'70-79'
+                                 ,var2_value==80,'80+')
+                 )]
+
+
+plot1 <- read1.3[read1.2, on=.(age, reln, taxyr)]
+
+ggplot(plot1, aes(fill=reln,x=reln,group=reln,ymin=p10,lower=p25,middle=p50,upper=p75,ymax=p90))+
+  labs(title = "Figure 25: Secondary applicants pay less tax"
+       , subtitle = 'Tax paid on market income by people present in NZ for 9+ months
+on a skilled, investor or entrepreneur visa in 2023 by age group (p10-p90)'
+       , y="", x = "Relationship to Primary Applicant")+
+  geom_boxplot(stat="identity")+
+  theme_minimal()+
+  theme(panel.grid.major.y = element_blank())+
+  theme(panel.grid.minor.x = element_blank())+
+  coord_flip()+
+  facet_wrap(vars(age),labeller=labeller(age = function(x) str_wrap(paste("Age: ", x), width=20)))+
+  scale_y_continuous(breaks = c(0,50000,100000), limits=c(0,150000),labels = scales::dollar)+
+  geom_text(data=plot1,
+            aes(x=reln,y=150000,label=paste0("n= ",format(plot1$N,nsmall=1),"k"))
+            ,size=3
+            ,hjust=1
+            ,inherit.aes=FALSE
+  )+
+  scale_fill_manual(name = "Relationship to Primary Applicant", values=tsy_palette3)+
+  theme(axis.text.x = element_text(angle=90, hjust=1, vjust=0.5))+
+  guides(fill="none")
+
+```
+
+
+##### Figure 26
+
+```{r Fig26, echo=FALSE}
+
+plot1 <- read1[table_nbr==10
+                 &measure1!='S'
+                 &measure2!='S'
+                 &var3_value!='NULL'
+                &var4_value!='Presumed Parent'
+                 ,.(total=sum(as.numeric(measure1))/1000000)
+                 ,by=.(taxyr=as.numeric(var1_value)
+                       , reln = var4_value
+                       , nation=var3_value
+                 )]
+
+
+plot1$reln <- factor(plot1$reln, levels= c('Presumed Child'
+                                           , 'Presumed Spouse'
+                                           , 'Self'
+)
+)
+
+ggplot(plot1, aes(fill = reln, x=taxyr, y=total))+
+  geom_bar(position='fill',stat='identity')+
+  labs(title = "Figure 26: The balance between primary and secondary applicants
+differes between nations and over time"
+       , subtitle = 'Proportion of people in NZ for 9+months in 2023 on a 
+skilled, investor or entrepreneur visa who are the primary applicant'
+       , x="Tax Year ending 31 March", y = "")+
+  theme_minimal()+
+  facet_wrap(vars(nation),labeller=labeller(nation = function(x) str_wrap(paste("Nationality: ", x),width=20)), ncol=4)+
+  scale_y_continuous(breaks=c(0,0.5,1),limits=(0:1),labels=scales::percent)+
+  theme(axis.text.x = element_text(angle=90, hjust=1, vjust=0.5))+
+  scale_fill_manual(name = "Relationship to \nPrimary Applicant", values=tsy_palette3)+
+  guides(colour="none")
+```
+
+### Tax payment distributions by residence history
+
+Migrants also vary substantially in how long they have been in New Zealand, with this length of tenure being associated with tax payments. Figure 27 shows the relationship is negative for primary applicants, with longer tenure being associated with lower tax payments. This is most likely because more recent cohorts of migrants earn higher wages and pay more tax than older cohorts.
+
+The two other explanations seem less likely. It could be that migrants could earn lower incomes the longer they stay, but this conflicts with the literature about the labour market adjustment of migrants (Stillman and Maré, 2009). Another explanation would be if migrants with higher initial incomes could be more likely to emigrate (differential attrition). But figure 32 suggests that attrition is lower among migrants with high initial incomes.
+
+In contrast, tax payments are positively associated with length of tenure for secondary applicants, as shown in figures 28 and 29. Figures 30 and 31 show that people currently present in New Zealand on a skilled, investor or entrepreneur visa have a wide variety of past experiences, with many having previously held student or temporary work visas. This visa history is also associated with tax payment, with former students paying less tax than migrants who initially entered the country on a work or residence visa.
+
+#### Figures 27-31 {.tabset}
+
+##### Figure 27
+
+```{r Fig27, echo=FALSE}
+
+read1.1 <- read1[table_nbr==11
+                 &measure1!='S'
+                 &measure2!='S'
+                 &var3_value!='NULL'
+                 &var3_value!='NA'
+                 &var1_value =='Self'
+                 &var2_value %in% c(20:60)
+                 &var4_value %in% c('p10','p25','p50','p75','p90')
+                 ,.(tax = as.numeric(measure2)
+                    , reln = var1_value
+                    , age= fcase(var2_value==20,'20-29'
+                                   ,var2_value==30,'30-39'
+                                   ,var2_value==40,'40-49'
+                                   ,var2_value==50,'50-59'
+                                   ,var2_value==60,'60-69'
+                                   ,var2_value==70,'70-79'
+                                   ,var2_value==80,'80+')
+                     , res_yrs=fcase(var3_value==0,'0-4'
+                                      ,var3_value==5,'5-9'
+                                      ,var3_value==10,'10-14'
+                                      ,var3_value==15,'15-19'
+                                      ,var3_value==20,'20+'
+                                      )
+                    , quantile=var4_value
+                    )
+                 ]
+
+read1.2 <- dcast(read1.1, res_yrs+age+reln ~ quantile, value.var="tax")
+
+read1.3 <- read1[table_nbr==11
+                   &measure1!='S'
+                   &measure2!='S'
+                   &var3_value!='NULL'
+                   &var3_value!='NA'
+                   &var1_value =='Self'
+                   &var2_value %in% c(20:60)
+                   &var4_value %in% c('p10','p25','p50','p75','p90')
+                   ,.(N=round((max(as.numeric(measure1))/1000),1))
+                 ,by=.(reln = var1_value
+                      , age= fcase(var2_value==20,'20-29'
+                                   ,var2_value==30,'30-39'
+                                   ,var2_value==40,'40-49'
+                                   ,var2_value==50,'50-59'
+                                   ,var2_value==60,'60-69'
+                                   ,var2_value==70,'70-79'
+                                   ,var2_value==80,'80+')
+                      , res_yrs=fcase(var3_value==0,'0-4'
+                                      ,var3_value==5,'5-9'
+                                      ,var3_value==10,'10-14'
+                                      ,var3_value==15,'15-19'
+                                      ,var3_value==20,'20+'
+                                      )
+                      )
+]
+
+plot1 <- read1.3[read1.2, on=.(age, res_yrs, reln)]
+
+plot1$reln <- factor(plot1$reln, levels= c('Presumed Child'
+                                           , 'Presumed Spouse'
+                                           , 'Self'
+))
+
+plot1$res_yrs <- factor(plot1$res_yrs, levels= c('20+'
+                                                 , '15-19'
+                                                 , '10-14'
+                                                 , '5-9'
+                                                 , '0-4'
+))
+
+ggplot(plot1, aes(fill=res_yrs,x=res_yrs,group=res_yrs,ymin=p10,lower=p25,middle=p50,upper=p75,ymax=p90))+
+  labs(title = "Figure 27: Tax paid by primary applicants is highest among recent arrivals"
+       , subtitle = 'Tax paid by primary applicants present in NZ for 9+ months
+on a skilled, investor or entrepreneur visa in 2023 (p10-p90)'
+       , y="", x = "Years since first residence in NZ")+
+  geom_boxplot(stat="identity")+
+  theme_minimal()+
+  coord_flip()+
+  theme(panel.grid.major.y = element_blank())+
+  theme(panel.grid.minor.x = element_blank())+
+  facet_wrap(vars(age),labeller=labeller(age = function(x) str_wrap(paste("Age: ", x), width=20)))+
+  scale_y_continuous(breaks = c(0,50000,100000), limits=c(0,130000),labels = scales::dollar)+
+  geom_text(data=plot1,
+            aes(x=res_yrs,y=130000,label=paste0("n= ",format(plot1$N,nsmall=1),"k"))
+            ,size=3
+            ,hjust=1
+            ,inherit.aes=FALSE
+  )+
+  scale_fill_manual(name = "Years since first residence in NZ", values=tsy_palette5)+
+  theme(axis.text.x = element_text(angle=90, hjust=1, vjust=0.5))+
+  guides(fill="none")
+```
+
+##### Figure 28
+
+```{r Fig28, echo=FALSE}
+
+read1.1 <- read1[table_nbr==11
+                 &measure1!='S'
+                 &measure2!='S'
+                 &var3_value!='NULL'
+                 &var3_value!='NA'
+                 &var1_value =='Presumed Spouse'
+                 &var2_value %in% c(20:60)
+                 &var4_value %in% c('p10','p25','p50','p75','p90')
+                 ,.(tax = as.numeric(measure2)
+                    , reln = var1_value
+                    , age= fcase(var2_value==20,'20-29'
+                                   ,var2_value==30,'30-39'
+                                   ,var2_value==40,'40-49'
+                                   ,var2_value==50,'50-59'
+                                   ,var2_value==60,'60-69'
+                                   ,var2_value==70,'70-79'
+                                   ,var2_value==80,'80+')
+                     , res_yrs=fcase(var3_value==0,'0-4'
+                                      ,var3_value==5,'5-9'
+                                      ,var3_value==10,'10-14'
+                                      ,var3_value==15,'15-19'
+                                      ,var3_value==20,'20+'
+                                      )
+                    , quantile=var4_value
+                    )
+                 ]
+
+read1.2 <- dcast(read1.1, res_yrs+age+reln ~ quantile, value.var="tax")
+
+read1.3 <- read1[table_nbr==11
+                   &measure1!='S'
+                   &measure2!='S'
+                   &var3_value!='NULL'
+                   &var3_value!='NA'
+                   &var1_value =='Presumed Spouse'
+                   &var2_value %in% c(20:60)
+                   &var4_value %in% c('p10','p25','p50','p75','p90')
+                   ,.(N=round((max(as.numeric(measure1))/1000),1))
+                 ,by=.(reln = var1_value
+                      , age= fcase(var2_value==20,'20-29'
+                                   ,var2_value==30,'30-39'
+                                   ,var2_value==40,'40-49'
+                                   ,var2_value==50,'50-59'
+                                   ,var2_value==60,'60-69'
+                                   ,var2_value==70,'70-79'
+                                   ,var2_value==80,'80+')
+                      , res_yrs=fcase(var3_value==0,'0-4'
+                                      ,var3_value==5,'5-9'
+                                      ,var3_value==10,'10-14'
+                                      ,var3_value==15,'15-19'
+                                      ,var3_value==20,'20+'
+                                      )
+                      )
+]
+
+plot1 <- read1.3[read1.2, on=.(age, res_yrs, reln)]
+
+plot1$res_yrs <- factor(plot1$res_yrs, levels= c('20+'
+                                                 , '15-19'
+                                                 , '10-14'
+                                                 , '5-9'
+                                                 , '0-4'
+))
+
+ggplot(plot1, aes(fill=res_yrs,x=res_yrs,group=res_yrs,ymin=p10,lower=p25,middle=p50,upper=p75,ymax=p90))+
+  labs(title = "Figure 28: Tax paid by presumed spouses is highest among long-stayers"
+       , subtitle = 'Tax paid by presumed spouses present in NZ for 9+ months
+on a skilled, investor or entrepreneur visa in 2023 (p10-p90)'
+       , y="", x = "Years since first residence in NZ")+
+  geom_boxplot(stat="identity")+
+  theme_minimal()+
+  theme(panel.grid.major.y = element_blank())+
+  theme(panel.grid.minor.x = element_blank())+
+  coord_flip()+
+  facet_wrap(vars(age),labeller=labeller(age = function(x) str_wrap(paste("Age: ", x), width=20)))+
+  scale_y_continuous(breaks = c(0,50000,100000), limits=c(0,130000),labels = scales::dollar)+
+  geom_text(data=plot1,
+            aes(x=res_yrs,y=130000,label=paste0("n= ",format(plot1$N,nsmall=1),"k"))
+            ,size=3
+            ,hjust=1
+            ,inherit.aes=FALSE
+  )+
+  scale_fill_manual(name = "Years since first residence in NZ", values=tsy_palette5)+
+  theme(axis.text.x = element_text(angle=90, hjust=1, vjust=0.5))+
+  guides(fill="none")
+```
+
+##### Figure 29
+
+```{r Fig29, echo=FALSE}
+
+read1.1 <- read1[table_nbr==11
+                 &measure1!='S'
+                 &measure2!='S'
+                 &var3_value!='NULL'
+                 &var3_value!='NA'
+                 &var1_value =='Presumed Child'
+                 &var2_value %in% c(20:60)
+                 &var4_value %in% c('p10','p25','p50','p75','p90')
+                 ,.(tax = as.numeric(measure2)
+                    , reln = var1_value
+                    , age= fcase(var2_value==20,'20-29'
+                                   ,var2_value==30,'30-39'
+                                   ,var2_value==40,'40-49'
+                                   ,var2_value==50,'50-59'
+                                   ,var2_value==60,'60-69'
+                                   ,var2_value==70,'70-79'
+                                   ,var2_value==80,'80+')
+                     , res_yrs=fcase(var3_value==0,'0-4'
+                                      ,var3_value==5,'5-9'
+                                      ,var3_value==10,'10-14'
+                                      ,var3_value==15,'15-19'
+                                      ,var3_value==20,'20+'
+                                      )
+                    , quantile=var4_value
+                    )
+                 ]
+
+read1.2 <- dcast(read1.1, res_yrs+age+reln ~ quantile, value.var="tax")
+
+read1.3 <- read1[table_nbr==11
+                   &measure1!='S'
+                   &measure2!='S'
+                   &var3_value!='NULL'
+                   &var3_value!='NA'
+                   &var1_value =='Presumed Child'
+                   &var2_value %in% c(20:60)
+                   &var4_value %in% c('p10','p25','p50','p75','p90')
+                   ,.(N=round((max(as.numeric(measure1))/1000),1))
+                 ,by=.(reln = var1_value
+                      , age= fcase(var2_value==20,'20-29'
+                                   ,var2_value==30,'30-39'
+                                   ,var2_value==40,'40-49'
+                                   ,var2_value==50,'50-59'
+                                   ,var2_value==60,'60-69'
+                                   ,var2_value==70,'70-79'
+                                   ,var2_value==80,'80+')
+                      , res_yrs=fcase(var3_value==0,'0-4'
+                                      ,var3_value==5,'5-9'
+                                      ,var3_value==10,'10-14'
+                                      ,var3_value==15,'15-19'
+                                      ,var3_value==20,'20+'
+                                      )
+                      )
+]
+
+plot1 <- read1.3[read1.2, on=.(age, res_yrs, reln)]
+
+plot1$res_yrs <- factor(plot1$res_yrs, levels= c('20+'
+                                                 , '15-19'
+                                                 , '10-14'
+                                                 , '5-9'
+                                                 , '0-4'
+))
+
+ggplot(plot1, aes(fill=res_yrs,x=res_yrs,group=res_yrs,ymin=p10,lower=p25,middle=p50,upper=p75,ymax=p90))+
+  labs(title = "Figure 29: Tax paid by presumed children is highest among long-stayers"
+       , subtitle = 'Tax paid by presumed children present in NZ for 9+ months
+on a skilled, investor or entrepreneur visa in 2023 (p10-p90)'
+       , y="", x = "Years since first residence in NZ")+
+  geom_boxplot(stat="identity")+
+  theme_minimal()+
+  theme(panel.grid.major.y = element_blank())+
+  theme(panel.grid.minor.x = element_blank())+
+  coord_flip()+
+  facet_wrap(vars(age),labeller=labeller(age = function(x) str_wrap(paste("Age: ", x), width=20)))+
+  scale_y_continuous(breaks = c(0,50000,100000), limits=c(0,130000),labels = scales::dollar)+
+  geom_text(data=plot1,
+            aes(x=res_yrs,y=130000,label=paste0("n= ",format(plot1$N,nsmall=1),"k"))
+            ,size=3
+            ,hjust=1
+            ,inherit.aes=FALSE
+  )+
+  scale_fill_manual(name = "Years since first residence in NZ", values=tsy_palette5)+
+  theme(axis.text.x = element_text(angle=90, hjust=1, vjust=0.5))+
+  guides(fill="none")
+```
+
+##### Figure 30
+
+```{r Fig30, echo=FALSE}
+
+read1.1 <- read1[table_nbr==13
+                  &measure1!='S'
+                  ,.(total=sum(as.numeric(measure1))/1000)
+                  , by=.(pop_yr=as.numeric(var1_value)
+                         ,hist_yr=as.numeric(var4_value)
+                         ,reln=var2_value
+                         ,transcat=transcat_map(var3_value)
+                  )
+]
+
+plot1 <- read1.1[pop_yr %in% c(2024)
+                 &reln!='Presumed Parent'
+                   ]
+
+plot1$transcat <- factor(plot1$transcat, levels = transcat_factor)
+                            
+
+ggplot(plot1, aes(fill=transcat, x=hist_yr, y=total)) +
+  theme(text=element_text(family="Nunito Sans"))+
+  geom_bar(position= "fill", stat="identity")+
+  labs(title = "Figure 30: Many current skilled migrants were previously
+students or temporary workers, especially primary applicants"
+       , subtitle = "Transnational history of people present in NZ for 9+ months
+on a skilled, investor or entrepreneur visa in 2024 (p10-p90), by relationship to primary applicant"
+       , x="Year", y = "N")+
+  theme_minimal()+
+  scale_y_continuous(labels=scales::percent)+
+  facet_wrap(vars(reln),ncol=2)+
+  scale_fill_manual(name = "Transnational Category", values=transcat_colours)
+```
+
+##### Figure 31
+
+```{r Fig31, echo=FALSE}
+
+read1.1 <- read1[table_nbr==12
+                 &measure1!='S'
+                 &measure2!='S'
+                 &var3_value!='NULL'
+                 &var3_value!='NA'
+                 &var2_value %in% c(20:60)
+                 &var4_value %in% c('p10','p25','p50','p75','p90')
+                 ,.(tax = as.numeric(measure2)
+                    , first_visa = var1_value
+                    , age= fcase(var2_value==20,'20-29'
+                                 ,var2_value==30,'30-39'
+                                 ,var2_value==40,'40-49'
+                                 ,var2_value==50,'50-59'
+                                 ,var2_value==60,'60-69'
+                                 ,var2_value==70,'70-79'
+                                 ,var2_value==80,'80+')
+                    , res_yrs=fcase(var3_value==0,'0-4'
+                                    ,var3_value==5,'5-9'
+                                    ,var3_value==10,'10-14'
+                                    ,var3_value==15,'15-19'
+                                    ,var3_value==20,'20+'
+                    )
+                    , quantile=var4_value
+                 )
+]
+
+read1.2 <- dcast(read1.1, res_yrs+age+first_visa ~ quantile, value.var="tax")
+
+read1.3 <- read1[table_nbr==12
+                 &measure1!='S'
+                 &measure2!='S'
+                 &var3_value!='NULL'
+                 &var3_value!='NA'
+                 &var2_value %in% c(20:60)
+                 &var4_value %in% c('p10','p25','p50','p75','p90')
+                 ,.(N=round((max(as.numeric(measure1))/1000),1))
+                 ,by=.(first_visa = var1_value
+                       , age= fcase(var2_value==20,'20-29'
+                                    ,var2_value==30,'30-39'
+                                    ,var2_value==40,'40-49'
+                                    ,var2_value==50,'50-59'
+                                    ,var2_value==60,'60-69'
+                                    ,var2_value==70,'70-79'
+                                    ,var2_value==80,'80+')
+                       , res_yrs=fcase(var3_value==0,'0-4'
+                                       ,var3_value==5,'5-9'
+                                       ,var3_value==10,'10-14'
+                                       ,var3_value==15,'15-19'
+                                       ,var3_value==20,'20+'
+                       )
+                 )
+]
+
+read1.4 <- read1.3[read1.2, on=.(age, res_yrs, first_visa)]
+
+plot1 <- read1.4[age %in% c('30-39','40-49')
+                   &first_visa %in% c('Non-residential work','Resident','Student')]
+
+
+plot1$res_yrs <- factor(plot1$res_yrs, levels= c('20+'
+                                                 , '15-19'
+                                                 , '10-14'
+                                                 , '5-9'
+                                                 , '0-4'
+))
+
+plot1$first_visa <- factor(plot1$first_visa, levels = c('Student'
+                                                        ,'Non-residential work'
+                                                        ,'Resident'))
+
+ggplot(plot1, aes(fill=res_yrs,x=res_yrs,group=res_yrs,ymin=p10,lower=p25,middle=p50,upper=p75,ymax=p90))+
+  labs(title = "Figure 31: Skilled migrants who started on student visa pay less tax"
+        , subtitle = 'Tax paid by primary applicants present in NZ for 9+ months
+on a skilled, investor or entrepreneur visa in 2023 (p10-p90), by first visa type'
+        , y=""
+        , x = "Years since first residence in NZ")+
+  geom_boxplot(stat="identity")+
+  theme_minimal()+
+  theme(panel.grid.major.y = element_blank())+
+  theme(panel.grid.minor.x = element_blank())+
+  coord_flip()+
+  facet_wrap(vars(age,first_visa))+
+  scale_y_continuous(breaks = c(0,50000,100000), limits=c(0,130000),labels = scales::dollar)+
+  geom_text(data=plot1,
+            aes(x=res_yrs,y=130000,label=paste0("n= ",format(plot1$N,nsmall=1),"k"))
+            ,size=3
+            ,hjust=1
+            ,inherit.aes=FALSE
+  )+
+  scale_fill_manual(name = "Years since first residence in NZ", values=tsy_palette5)+
+  theme(axis.text.x = element_text(angle=90, hjust=1, vjust=0.5))+
+  guides(fill="none")
+```
+
+
+### Migrant retention and evolution of tax payments
+
+Figures 32-33 illustrate how retention and tax payments evolve in the years following a first migration, with a focus on people to first migrate in 2005. Over time, migrants become older and the economy changes. For both these reasons, one might expect a migrant to progressively pay more tax over time. To isolate changes in migrant tax paid relative to the rest of the population, I calculate the overall distributions of tax paid for each ten-year age band, and then identify which quartile of the age-specific distribution each migrant is in. 
+
+Figure 32 shows there is a reasonable degree of stickiness, with the initial tax quartile associated with subsequent tax quartiles. However, there is also a fair amount of regression towards the mean, with migrants becoming increasingly spread out across the quartiles.
+
+Figures 33a and 33b suggest that this is explained by differential rates of attrition between migrants of different visa categories, as there is much more stability in the tax distribution of migrants within each visa subcategory.
+
+#### Figures 32-33 {.tabset}
+
+##### Figure 32
+
+```{r Fig32, echo=FALSE}
+
+plot1 <- read1[table_nbr==17
+               & measure1!='S'
+               & var1_value>2005
+               & var1_value<2024
+               & var2_value>=20
+               ,.(total=sum(as.numeric(measure1))/1000)
+               , by=.(yr=as.numeric(var1_value)
+                      , initial_tax = fcase(var4_value=='NULL','None'
+                                             ,var4_value=='Non-resident','Non-resident'
+                                             ,var4_value=='1','1'
+                                             ,var4_value=='2','2'
+                                             ,var4_value=='3','3'
+                                             ,var4_value=='4','4'
+                      )
+                      , tax_quartile = fcase(var3_value=='None','None'
+                                             ,var3_value=='Non-resident','Non-resident'
+                                             ,var3_value=='1','1'
+                                             ,var3_value=='2','2'
+                                             ,var3_value=='3','3'
+                                             ,var3_value=='4','4'
+                                            )
+                      )
+              ]
+
+plot1$tax_quartile <- factor(plot1$tax_quartile,levels=c('Non-resident'
+                                                         ,'4'
+                                                         ,'3'
+                                                         ,'2'
+                                                         ,'1'
+                                                         ,"None"))
+
+ggplot(plot1, aes(fill=tax_quartile, x=yr, y=total)) +
+    geom_bar(position= "stack", stat="identity") +
+  labs(title = "Figure 32: Migrants with no initial incomes have higher attrition"
+       , subtitle = "Thousands of migrants initially arriving in 2005 aged 20+ as a primary
+applicant, by initial and subsequent age-specific tax quartile (1=lowest)"
+       , x="Year", y = "000s") +
+  theme_minimal() +
+  facet_wrap(vars(initial_tax),labeller=labeller(initial_tax = function(x) str_wrap(paste("Initial Quartile: ", x),width=14), ncol=2)) +
+  theme(axis.text.x = element_text(angle=-90, hjust=1, vjust=0.5)) +
+  scale_fill_manual(name = "Age-specific tax quartile", values=tsy_palette6)
+```
+
+##### Figure 33a
+
+```{r Fig33a, echo=FALSE}
+
+plot1 <- read1[table_nbr==18
+               & measure1!='S'
+               & var1_value>2005
+               & var1_value<2024
+               & var2_value>=20
+               & var4_value!='NA'
+               &substr(var4_value,1,1)=='R'
+               &var4_value!='R.Other'
+               ,.(total=sum(as.numeric(measure1))/1000)
+               , by=.(yr=as.numeric(var1_value)
+                      ,visa=var4_value
+                      , inc_quartile = var3_value
+                                            )
+              ]
+
+plot1$inc_quartile <- factor(plot1$inc_quartile,levels=c('Non-resident'
+                                                         ,'4'
+                                                         ,'3'
+                                                         ,'2'
+                                                         ,'1'
+                                                         , "None"))
+
+ggplot(plot1, aes(fill=inc_quartile, x=yr, y=total)) +
+    geom_bar(position= "stack", stat="identity") +
+  labs(title = "Figure 33a: Migrant spread across the tax distribution stays fairly stable 
+within each residence visa subcategory"
+       , subtitle = "Thousands of migrants initially arriving in 2005 aged 20+ as a primary
+applicant, by initial visa and subsequent tax quartile (1=lowest)"
+       , x="Year", y = "") +
+  facet_wrap(vars(visa),labeller=labeller(visa = function(x) str_wrap(paste("Initial Visa: ", x),width=14), ncol=2))+
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle=-90, hjust=1, vjust=0.5)) +
+  scale_fill_manual(name = "Age-specific tax quartile", values=tsy_palette6)
+```
+
+##### Figure 33b
+
+```{r Fig33b, echo=FALSE}
+
+plot1 <- read1[table_nbr==18
+               & measure1!='S'
+               & var1_value>2005
+               & var1_value<2024
+               & var2_value>=20
+               & var4_value!='NA'
+               &var4_value %in% c('S.Fee paying'
+                                  ,'V.Visitor'
+                                  ,'W.Working holiday'
+                                  ,'W.Work to residence'
+                                  ,'W.Skills/specific purposes/post-study')
+               ,.(total=sum(as.numeric(measure1))/1000)
+               , by=.(yr=as.numeric(var1_value)
+                      ,visa=var4_value
+                      , inc_quartile = var3_value
+               )
+]
+
+plot1$inc_quartile <- factor(plot1$inc_quartile,levels=c('Non-resident'
+                                                         ,'4'
+                                                         ,'3'
+                                                         ,'2'
+                                                         ,'1'
+                                                         , "None"))
+
+ggplot(plot1, aes(fill=inc_quartile, x=yr, y=total)) +
+  geom_bar(position= "stack", stat="identity") +
+  labs(title = "Figure 33b: Migrant spread across the tax distribution stays fairly stable 
+within each residence visa subcategory"
+       , subtitle = "Thousands of migrants initially arriving in 2005 aged 20+ as a primary
+applicant, by initial visa and subsequent tax quartile (1=lowest)"
+       , x="Year", y = "") +
+    facet_wrap(vars(visa),labeller=labeller(visa = function(x) str_wrap(paste("Initial Visa: ", x),width=14), ncol=2))+
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle=-90, hjust=1, vjust=0.5)) +
+  scale_fill_manual(name = "Age-specific tax quartile", values=tsy_palette6)
+```
+
+
+## Conclusion and next steps
+
+This paper has provided a first step towards untangling the complex long-term impacts that migration has on New Zealand's demographic and fiscal structures. Future researchers could extend this work in several directions.
+
+One natural starting point would be to consider expenditure on the foreign-born, to understand the net fiscal impact of migrants at a given point in time. Previous work has found that migrants have a net positive fiscal impact in the short term, but these estimates are now somewhat dated.
+
+Ideally, any analysis of the net fiscal impacts of migrants would extend longitudinally to understand the lifecourse fiscal impact. Most migrants leave, but many stay, and can be expected to add fiscal pressure in future as they age. The Australian Treasury has developed a model to estimate the lifetime fiscal impacts of new arrivals, and such a model for New Zealand would be an ideal long-term goal for this kind of work.
+
+Another step along the path to lifecourse modelling would be to formalise the exploratory analysis in this paper in a multivariate regression or similar framework, to quantify the coviariates more precisely.
+
+If there were a goal to pursue lifecourse modelling, it would also be useful for Stats NZ to improve the foundational data this work rests on, such as by adding the citizenship data to the IDI, and by upgrading the definition of the spine to include all NZ citizens (and all Australia citizens who arrive in New Zealand). This would help ameliorate some of the data quality issues identified in the series of three papers on this topic. Upgrades to the IDI to improve family and household information, as part of a move to an administrative population census, would also support improved understanding of fiscal impacts at a family, rather than individual, level
+
+The focus of this analysis has been on fiscal impacts, but the work could also usefully labour market adjustment questions in more detail, such as patterns of employment and wage adjustment over time. Such work could exploit the existence of occupation and qualification data in the IDI for some migrants. 
+
+Finally, closer analysis of the tax base could merit investigation. For simplicity, this paper focused on all types of personal tax, but we might reasonably expect the mix of income, and therefore mix of tax paid, to differ in important ways across different subgroups of migrants. 
+
